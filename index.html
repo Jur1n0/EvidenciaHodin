@@ -158,6 +158,26 @@
             background-color: #020617 !important;
             border: 1px solid #334155;
         }
+        /* Plynulý swipe slider medzi tabmi */
+        #swipeArea {
+            touch-action: pan-y;
+        }
+        #tabsTrack {
+            display: flex;
+            align-items: flex-start;
+            will-change: transform;
+        }
+        #tabsTrack.is-animating {
+            transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .tab-panel {
+            width: 100%;
+            flex-shrink: 0;
+        }
+        .tab-panel.is-inactive {
+            max-height: 100vh;
+            overflow: hidden;
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
@@ -219,12 +239,13 @@
     </header>
 
     <!-- Hlavný swipeovateľný obsah (stredný tab je predvolený) -->
-    <main id="swipeArea" class="max-w-xl w-full mx-auto px-4 py-4 flex-1 pb-10">
+    <main id="swipeArea" class="max-w-xl w-full mx-auto py-4 flex-1 pb-10 overflow-x-hidden">
+        <div id="tabsTrack">
 
         <!-- ========================================================== -->
         <!-- TAB 0 (VĽAVO): ZÁROBKY (Hodiny + Preplatenia + Zoznam)      -->
         <!-- ========================================================== -->
-        <section id="panelTab0" class="hidden space-y-4">
+        <section id="panelTab0" class="tab-panel px-4 space-y-4">
             <!-- Karta formulára -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                 <!-- Malý prepínač: Hodiny / Preplatenie -->
@@ -363,7 +384,7 @@
         <!-- ========================================================== -->
         <!-- TAB 1 (STRED - HLAVNÝ): PREHĽAD A ŠTATISTIKY               -->
         <!-- ========================================================== -->
-        <section id="panelTab1" class="space-y-4">
+        <section id="panelTab1" class="tab-panel px-4 space-y-4">
             <!-- Hlavná karta: Zostatok na doplatenie -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
                 <div class="flex items-center justify-between gap-2">
@@ -490,7 +511,7 @@
         <!-- ========================================================== -->
         <!-- TAB 2 (VPRAVO): VYPLATENÉ (Zápis + Zoznam prijatých platieb)-->
         <!-- ========================================================== -->
-        <section id="panelTab2" class="hidden space-y-4">
+        <section id="panelTab2" class="tab-panel px-4 space-y-4">
             <!-- Formulár na zapísanie prijatej platby -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                 <div class="px-4 py-3 bg-emerald-50/60 border-b border-emerald-100 flex items-center justify-between">
@@ -551,6 +572,8 @@
                 </div>
             </div>
         </section>
+
+        </div>
     </main>
 
     <!-- Modálne okno: Export PDF a WhatsApp zdieľanie -->
@@ -931,9 +954,18 @@
 
         // --- NAVIGÁCIA A SWIPE MEDZI 3 TABMI ---
 
-        function switchMainTab(index) {
+        function switchMainTab(index, animate = true) {
             if (index < 0 || index > 2) return;
+            const changed = activeMainTab !== index;
             activeMainTab = index;
+
+            const track = document.getElementById('tabsTrack');
+            if (animate) {
+                track.classList.add('is-animating');
+            } else {
+                track.classList.remove('is-animating');
+            }
+            track.style.transform = `translate3d(${-index * 100}%, 0, 0)`;
 
             const activeClasses = [
                 'bg-white text-indigo-700 shadow-xs',
@@ -945,12 +977,16 @@
                 const panel = document.getElementById(`panelTab${i}`);
                 const btn = document.getElementById(`navTab${i}`);
                 if (i === index) {
-                    panel.classList.remove('hidden');
+                    panel.classList.remove('is-inactive');
                     btn.className = `py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-center ${activeClasses[i]}`;
                 } else {
-                    panel.classList.add('hidden');
+                    panel.classList.add('is-inactive');
                     btn.className = 'py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900 text-center';
                 }
+            }
+
+            if (changed && window.scrollY > 120) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             }
         }
 
@@ -976,32 +1012,79 @@
 
         function initSwipeGestures() {
             const area = document.getElementById('swipeArea');
+            const track = document.getElementById('tabsTrack');
             let startX = 0;
             let startY = 0;
+            let startTime = 0;
+            let lastDx = 0;
             let tracking = false;
+            let direction = null; // 'horizontal' | 'vertical'
 
             area.addEventListener('touchstart', (e) => {
                 if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
                 if (e.touches.length !== 1) return;
                 startX = e.touches[0].clientX;
                 startY = e.touches[0].clientY;
+                startTime = Date.now();
+                lastDx = 0;
                 tracking = true;
+                direction = null;
+                track.classList.remove('is-animating');
             }, { passive: true });
 
-            area.addEventListener('touchend', (e) => {
-                if (!tracking || e.changedTouches.length !== 1) return;
-                tracking = false;
-                const dx = e.changedTouches[0].clientX - startX;
-                const dy = e.changedTouches[0].clientY - startY;
+            area.addEventListener('touchmove', (e) => {
+                if (!tracking || e.touches.length !== 1) return;
+                const dx = e.touches[0].clientX - startX;
+                const dy = e.touches[0].clientY - startY;
 
-                if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-                    if (dx < 0 && activeMainTab < 2) {
-                        switchMainTab(activeMainTab + 1);
-                    } else if (dx > 0 && activeMainTab > 0) {
-                        switchMainTab(activeMainTab - 1);
-                    }
+                // Uzamkneme smer pohybu, aby sme neblokovali zvislé scrollovanie
+                if (!direction) {
+                    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                    direction = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
                 }
-            }, { passive: true });
+
+                if (direction !== 'horizontal') return;
+                e.preventDefault();
+
+                lastDx = dx;
+                const width = area.offsetWidth || window.innerWidth;
+                let adjustedDx = dx;
+
+                // Jemný pružný odpor na krajných taboch
+                if ((activeMainTab === 0 && dx > 0) || (activeMainTab === 2 && dx < 0)) {
+                    adjustedDx = dx * 0.28;
+                }
+
+                const offsetPx = (-activeMainTab * width) + adjustedDx;
+                track.style.transform = `translate3d(${offsetPx}px, 0, 0)`;
+            }, { passive: false });
+
+            function finishSwipe() {
+                if (!tracking) return;
+                tracking = false;
+
+                if (direction !== 'horizontal') {
+                    switchMainTab(activeMainTab, true);
+                    return;
+                }
+
+                const width = area.offsetWidth || window.innerWidth;
+                const elapsed = Math.max(1, Date.now() - startTime);
+                const velocity = Math.abs(lastDx) / elapsed;
+                const threshold = width * 0.22;
+
+                let nextTab = activeMainTab;
+                if ((lastDx < -threshold || (lastDx < -28 && velocity > 0.35)) && activeMainTab < 2) {
+                    nextTab = activeMainTab + 1;
+                } else if ((lastDx > threshold || (lastDx > 28 && velocity > 0.35)) && activeMainTab > 0) {
+                    nextTab = activeMainTab - 1;
+                }
+
+                switchMainTab(nextTab, true);
+            }
+
+            area.addEventListener('touchend', finishSwipe, { passive: true });
+            area.addEventListener('touchcancel', finishSwipe, { passive: true });
         }
 
         // --- FILTROVANIE A PREPOČTY ---
@@ -1766,7 +1849,7 @@
             chartYear = parseInt(today.substring(0, 4), 10);
 
             // Otvoriť predvolene stredný tab (Prehľad)
-            switchMainTab(1);
+            switchMainTab(1, false);
             initSwipeGestures();
             renderAll();
 
