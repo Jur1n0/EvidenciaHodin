@@ -1,0 +1,1452 @@
+```html
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evidencia pracovných hodín</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- html2pdf.js pre spoľahlivý export do PDF vrátane slovenskej diakritiky -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Kompaktná horná lišta -->
+    <header class="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
+        <div class="max-w-xl mx-auto px-4 pt-3 pb-2.5 space-y-2.5">
+            <!-- Horný riadok: Logo, filter mesiaca, nastavenia a PDF -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Evidencia</h1>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <select id="filterMonth" title="Vybrať mesiac"
+                        class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-medium text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer max-w-[138px] sm:max-w-none">
+                        <option value="all">Všetky mesiace</option>
+                    </select>
+
+                    <button id="btnOpenSettings" type="button" title="Nastavenia sadzby"
+                        class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </button>
+
+                    <button id="btnExportPdf" type="button" title="Exportovať do PDF"
+                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <span>PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3-tabová navigácia: Vľavo Zárobky | V strede Prehľad (hlavný) | Vpravo Vyplatené -->
+            <nav class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100" aria-label="Hlavné záložky">
+                <button type="button" id="navTab0" onclick="switchMainTab(0)"
+                    class="py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900 text-center">
+                    Zárobky
+                </button>
+                <button type="button" id="navTab1" onclick="switchMainTab(1)"
+                    class="py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-white text-indigo-700 shadow-xs text-center">
+                    Prehľad
+                </button>
+                <button type="button" id="navTab2" onclick="switchMainTab(2)"
+                    class="py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900 text-center">
+                    Vyplatené
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hlavný swipeovateľný obsah (stredný tab je predvolený) -->
+    <main id="swipeArea" class="max-w-xl w-full mx-auto px-4 py-4 flex-1 pb-10">
+
+        <!-- ========================================================== -->
+        <!-- TAB 0 (VĽAVO): ZÁROBKY (Hodiny + Preplatenia + Zoznam)      -->
+        <!-- ========================================================== -->
+        <section id="panelTab0" class="hidden space-y-4">
+            <!-- Karta formulára -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <!-- Malý prepínač: Hodiny / Preplatenie -->
+                <div class="p-1.5 bg-slate-50 border-b border-slate-100 grid grid-cols-2 gap-1">
+                    <button type="button" id="subTabHours" onclick="switchEarnSubTab('hours')"
+                        class="py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-white text-indigo-700 shadow-xs">
+                        + Pracovné hodiny
+                    </button>
+                    <button type="button" id="subTabExpenses" onclick="switchEarnSubTab('expenses')"
+                        class="py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900">
+                        + Preplatenie navyše
+                    </button>
+                </div>
+
+                <!-- Formulár: Hodiny -->
+                <form id="entryForm" class="p-4 space-y-3">
+                    <input type="hidden" id="entryId">
+
+                    <div id="editHoursBanner" class="hidden items-center justify-between px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-medium text-amber-800">
+                        <span>Upravuješ existujúci záznam</span>
+                        <button type="button" id="btnCancelEdit" class="underline font-semibold cursor-pointer">Zrušiť</button>
+                    </div>
+
+                    <div>
+                        <label for="inputTitle" class="block text-xs font-medium text-slate-600 mb-1">Názov akcie *</label>
+                        <input type="text" id="inputTitle" required placeholder="napr. Montáž pódia, Sklad, Event..."
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+
+                    <div>
+                        <label for="inputDate" class="block text-xs font-medium text-slate-600 mb-1">Dátum *</label>
+                        <input type="date" id="inputDate" required
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="inputStart" class="block text-xs font-medium text-slate-600 mb-1">Začiatok *</label>
+                            <input type="time" id="inputStart" required value="08:00"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                        </div>
+                        <div>
+                            <label for="inputEnd" class="block text-xs font-medium text-slate-600 mb-1">Koniec *</label>
+                            <input type="time" id="inputEnd" required value="16:00"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 items-end">
+                        <div>
+                            <label for="inputBreak" class="block text-xs font-medium text-slate-600 mb-1">Prestávka (min)</label>
+                            <input type="number" id="inputBreak" min="0" max="480" step="5" value="0"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                        </div>
+
+                        <label for="inputBonus" class="h-[38px] px-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-2 cursor-pointer select-none">
+                            <span class="text-xs font-semibold text-slate-700">Príplatok</span>
+                            <div class="relative inline-flex items-center shrink-0">
+                                <input type="checkbox" id="inputBonus" class="sr-only peer">
+                                <div class="w-9 h-5 bg-slate-300 peer-focus:ring-2 peer-focus:ring-indigo-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Živý odhad -->
+                    <div class="px-3.5 py-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between text-xs sm:text-sm">
+                        <span class="text-slate-600">Čas: <strong id="livePreviewHours" class="text-slate-900 tabular-nums">8,00 h</strong></span>
+                        <span class="text-slate-600">Odhad: <strong id="livePreviewMoney" class="text-indigo-700 tabular-nums">80,00 €</strong></span>
+                    </div>
+
+                    <button type="submit" id="btnSubmitEntry"
+                        class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors cursor-pointer">
+                        Pridať hodiny
+                    </button>
+                </form>
+
+                <!-- Formulár: Preplatenie navyše -->
+                <form id="expenseForm" class="hidden p-4 space-y-3">
+                    <input type="hidden" id="expenseId">
+
+                    <div id="editExpenseBanner" class="hidden items-center justify-between px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-medium text-amber-800">
+                        <span>Upravuješ preplatenie</span>
+                        <button type="button" id="btnCancelExpenseEdit" class="underline font-semibold cursor-pointer">Zrušiť</button>
+                    </div>
+
+                    <p class="text-xs text-slate-500">Výdavok zaplatený zo svojho (napr. benzín, lístok, materiál), ktorý sa pripočíta k výplate.</p>
+
+                    <div>
+                        <label for="inputExpenseTitle" class="block text-xs font-medium text-slate-600 mb-1">Za čo sa prepláca *</label>
+                        <input type="text" id="inputExpenseTitle" required placeholder="napr. Tankovanie, Parkovné..."
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="inputExpenseDate" class="block text-xs font-medium text-slate-600 mb-1">Dátum *</label>
+                            <input type="date" id="inputExpenseDate" required
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm">
+                        </div>
+                        <div>
+                            <label for="inputExpenseAmount" class="block text-xs font-medium text-slate-600 mb-1">Suma (€) *</label>
+                            <input type="number" id="inputExpenseAmount" step="0.01" min="0.01" required placeholder="0,00"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btnSubmitExpense"
+                        class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm transition-colors cursor-pointer">
+                        Pridať preplatenie
+                    </button>
+                </form>
+            </div>
+
+            <!-- Zoznam akcií a preplatení za vybraný mesiac -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Akcie a preplatenia</h2>
+                        <p id="earnListSubtitle" class="text-xs text-slate-500">0 položiek za zvolené obdobie</p>
+                    </div>
+                    <input type="text" id="searchEarnings" placeholder="Hľadať..."
+                        class="w-32 sm:w-40 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div id="earningsListContainer" class="divide-y divide-slate-100">
+                    <!-- Dynamicky generované záznamy -->
+                </div>
+
+                <div id="earningsEmpty" class="hidden py-10 px-4 text-center">
+                    <p class="text-sm font-semibold text-slate-700">Zatiaľ žiadne akcie</p>
+                    <p class="text-xs text-slate-500 mt-1">Pridaj odpracované hodiny alebo preplatenie formulárom vyššie.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- TAB 1 (STRED - HLAVNÝ): PREHĽAD A ŠTATISTIKY               -->
+        <!-- ========================================================== -->
+        <section id="panelTab1" class="space-y-4">
+            <!-- Hlavná karta: Zostatok na doplatenie -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ostáva vyplatiť</span>
+                    <span id="statRemainingBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700">K doplatku</span>
+                </div>
+
+                <div id="statRemaining" class="text-3xl sm:text-4xl font-extrabold text-indigo-700 mt-1.5 tabular-nums">0,00 €</div>
+
+                <!-- Progres vyplatenia -->
+                <div class="mt-4">
+                    <div class="flex items-center justify-between text-xs text-slate-500 mb-1.5">
+                        <span id="statPaidPercentText">Vyplatené 0 %</span>
+                        <span id="statPeriodLabel" class="font-medium text-slate-700">Všetky mesiace</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="statPaidProgress" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 kompaktné štatistiky v 2x2 mriežke -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+                    <p class="text-xs font-medium text-slate-500">Na výplate spolu</p>
+                    <p id="statGrandTotal" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1 tabular-nums">0,00 €</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+                    <p class="text-xs font-medium text-slate-500">Už vyplatené</p>
+                    <p id="statTotalPaid" class="text-lg sm:text-xl font-extrabold text-emerald-600 mt-1 tabular-nums">0,00 €</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+                    <p class="text-xs font-medium text-slate-500">Odpracované hodiny</p>
+                    <p id="statTotalHours" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1 tabular-nums">0,00 h</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+                    <p class="text-xs font-medium text-slate-500">Počet akcií</p>
+                    <p id="statTotalEvents" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1 tabular-nums">0</p>
+                </div>
+            </div>
+
+            <!-- Podrobný riadkový rozpis (nič sa neorezáva) -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-slate-900">Rozpis výplaty</h2>
+                    <button type="button" id="btnQuickRate" class="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer">
+                        Sadzba: <span id="statRateShort">10,00 €/h</span>
+                    </button>
+                </div>
+
+                <div class="px-4 py-3 space-y-2.5 text-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-600">Základná mzda</span>
+                        <span id="detailBasePay" class="font-semibold text-slate-900 tabular-nums">0,00 €</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-600">Príplatky (<span id="detailBonusCount">0</span>×)</span>
+                        <span id="detailBonusPay" class="font-semibold text-slate-900 tabular-nums">0,00 €</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-600">Preplatenia navyše (<span id="detailExpenseCount">0</span>×)</span>
+                        <span id="detailExpensePay" class="font-semibold text-amber-600 tabular-nums">+0,00 €</span>
+                    </div>
+                    <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <span class="font-semibold text-slate-800">Celkom na výplate</span>
+                        <span id="detailGrandTotal" class="font-bold text-slate-900 tabular-nums">0,00 €</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-slate-600">Už vyplatené (<span id="detailPayoutCount">0</span>×)</span>
+                        <span id="detailTotalPaid" class="font-semibold text-emerald-600 tabular-nums">-0,00 €</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jemná nápoveda k swipovaniu -->
+            <div class="flex items-center justify-between text-xs text-slate-400 px-1 pt-1">
+                <button type="button" onclick="switchMainTab(0)" class="hover:text-indigo-600 transition-colors cursor-pointer">← Zárobky</button>
+                <span>Swajpni do strán</span>
+                <button type="button" onclick="switchMainTab(2)" class="hover:text-emerald-600 transition-colors cursor-pointer">Vyplatené →</button>
+            </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- TAB 2 (VPRAVO): VYPLATENÉ (Zápis + Zoznam prijatých platieb)-->
+        <!-- ========================================================== -->
+        <section id="panelTab2" class="hidden space-y-4">
+            <!-- Formulár na zapísanie prijatej platby -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div class="px-4 py-3 bg-emerald-50/60 border-b border-emerald-100 flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-emerald-900">Zapísať prijatú platbu</h2>
+                    <span id="payoutRemainingHint" class="text-xs font-semibold text-emerald-700 tabular-nums">Ostáva: 0,00 €</span>
+                </div>
+
+                <form id="payoutForm" class="p-4 space-y-3">
+                    <input type="hidden" id="payoutId">
+
+                    <div id="editPayoutBanner" class="hidden items-center justify-between px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-medium text-amber-800">
+                        <span>Upravuješ vyplatenú sumu</span>
+                        <button type="button" id="btnCancelPayoutEdit" class="underline font-semibold cursor-pointer">Zrušiť</button>
+                    </div>
+
+                    <div>
+                        <label for="inputPayoutNote" class="block text-xs font-medium text-slate-600 mb-1">Popis / Forma platby *</label>
+                        <input type="text" id="inputPayoutNote" required placeholder="napr. Záloha v hotovosti, Na účet..."
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="inputPayoutDate" class="block text-xs font-medium text-slate-600 mb-1">Dátum *</label>
+                            <input type="date" id="inputPayoutDate" required
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                        </div>
+                        <div>
+                            <label for="inputPayoutAmount" class="block text-xs font-medium text-slate-600 mb-1">Suma (€) *</label>
+                            <input type="number" id="inputPayoutAmount" step="0.01" min="0.01" required placeholder="0,00"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btnSubmitPayout"
+                        class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition-colors cursor-pointer">
+                        Zapísať vyplatenie
+                    </button>
+                </form>
+            </div>
+
+            <!-- Zoznam vyplatených vecí za vybraný mesiac -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Vyplatené sumy</h2>
+                        <p id="payoutListSubtitle" class="text-xs text-slate-500">0 platieb • Spolu 0,00 €</p>
+                    </div>
+                </div>
+
+                <div id="payoutsListContainer" class="divide-y divide-slate-100">
+                    <!-- Dynamicky generované platby -->
+                </div>
+
+                <div id="payoutsEmpty" class="hidden py-10 px-4 text-center">
+                    <p class="text-sm font-semibold text-slate-700">Zatiaľ nič vyplatené</p>
+                    <p class="text-xs text-slate-500 mt-1">Keď dostaneš zálohu alebo výplatu, zapíš ju formulárom vyššie.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modálne okno: Nastavenia sadzby a príplatkov -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900">Nastavenia sadzby a PDF</h3>
+                <button type="button" id="btnCloseSettings" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="settingsForm" class="space-y-3.5">
+                <div>
+                    <label for="settingName" class="block text-xs font-medium text-slate-600 mb-1">Meno pracovníka (do PDF výkazu)</label>
+                    <input type="text" id="settingName" placeholder="napr. Ján Novák"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <label for="settingRate" class="block text-xs font-medium text-slate-600 mb-1">Základná hodinová sadzba (€ / hod) *</label>
+                    <input type="number" id="settingRate" step="0.01" min="0" required
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="settingBonusType" class="block text-xs font-medium text-slate-600 mb-1">Typ príplatku</label>
+                        <select id="settingBonusType" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="fixed">Suma (+€/h)</option>
+                            <option value="percent">Percentá (+%)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="settingBonusValue" class="block text-xs font-medium text-slate-600 mb-1">Výška príplatku *</label>
+                        <input type="number" id="settingBonusValue" step="0.01" min="0" required
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex gap-2 justify-end">
+                    <button type="button" id="btnCancelSettings" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium cursor-pointer">
+                        Zrušiť
+                    </button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer">
+                        Uložiť
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modálne okno: Potvrdenie zmazania -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+            <h3 class="text-base font-bold text-slate-900">Zmazať položku?</h3>
+            <p id="deleteModalText" class="text-sm text-slate-500 mt-1.5">Naozaj chceš odstrániť tento záznam?</p>
+            <div class="mt-5 flex gap-2.5 justify-end">
+                <button type="button" id="btnCancelDelete" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium cursor-pointer">
+                    Zrušiť
+                </button>
+                <button type="button" id="btnConfirmDelete" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold cursor-pointer">
+                    Zmazať
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifikácia -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg whitespace-nowrap">
+        <span id="toastIcon"></span>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        /**
+         * Evidencia pracovných hodín — 3-tabová aplikácia so swipovaním
+         * Tab 0 (vľavo): Zárobky (hodiny, preplatenia a zoznam akcií)
+         * Tab 1 (stred - hlavný): Prehľad a štatistiky
+         * Tab 2 (vpravo): Vyplatené sumy a ich zoznam
+         */
+
+        const STORAGE_ENTRIES_KEY = 'workHours_entries_v1';
+        const STORAGE_EXPENSES_KEY = 'workHours_expenses_v1';
+        const STORAGE_PAYOUTS_KEY = 'workHours_payouts_v1';
+        const STORAGE_SETTINGS_KEY = 'workHours_settings_v1';
+
+        let settings = {
+            workerName: '',
+            hourlyRate: 10.00,
+            bonusType: 'fixed',
+            bonusValue: 2.50
+        };
+
+        let entries = [];
+        let expenses = [];
+        let payouts = [];
+
+        // Predvolený je stredný tab (1 = Prehľad)
+        let activeMainTab = 1;
+        let activeEarnSubTab = 'hours';
+        let itemToDelete = null;
+
+        const SLOVAK_MONTHS = [
+            'Január', 'Február', 'Marec', 'Apríl', 'Máj', 'Jún',
+            'Júl', 'August', 'September', 'Október', 'November', 'December'
+        ];
+
+        // --- POMOCNÉ FUNKCIE ---
+
+        function formatNumber(num) {
+            return Number(num || 0).toLocaleString('sk-SK', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatCurrency(amount) {
+            return `${formatNumber(amount)} €`;
+        }
+
+        function formatDateSK(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-');
+            return `${d}.${m}.${y}`;
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset();
+            return new Date(now.getTime() - offset * 60000).toISOString().split('T')[0];
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function calculateHours(startTime, endTime, breakMinutes) {
+            if (!startTime || !endTime) return 0;
+            const [sh, sm] = startTime.split(':').map(Number);
+            const [eh, em] = endTime.split(':').map(Number);
+            let startMin = sh * 60 + sm;
+            let endMin = eh * 60 + em;
+            if (endMin <= startMin) endMin += 24 * 60;
+            const brk = Math.max(0, Number(breakMinutes) || 0);
+            return Math.max(0, (endMin - startMin) - brk) / 60;
+        }
+
+        function getBonusPerHour() {
+            const rate = Number(settings.hourlyRate) || 0;
+            const bVal = Number(settings.bonusValue) || 0;
+            return settings.bonusType === 'percent' ? rate * (bVal / 100) : bVal;
+        }
+
+        function calculateMoney(hours, hasBonus) {
+            const base = hours * (Number(settings.hourlyRate) || 0);
+            const bonus = hasBonus ? hours * getBonusPerHour() : 0;
+            return { base, bonus, total: base + bonus };
+        }
+
+        let toastTimer = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = message;
+            document.getElementById('toastIcon').innerHTML = type === 'error'
+                ? `<svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`
+                : `<svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2600);
+        }
+
+        // --- LOCALSTORAGE ---
+
+        function loadData() {
+            try {
+                const s = localStorage.getItem(STORAGE_SETTINGS_KEY);
+                if (s) settings = { ...settings, ...JSON.parse(s) };
+                const e = localStorage.getItem(STORAGE_ENTRIES_KEY);
+                if (e) entries = JSON.parse(e);
+                const ex = localStorage.getItem(STORAGE_EXPENSES_KEY);
+                if (ex) expenses = JSON.parse(ex);
+                const p = localStorage.getItem(STORAGE_PAYOUTS_KEY);
+                if (p) payouts = JSON.parse(p);
+            } catch (err) {
+                console.error('Chyba načítania dát:', err);
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+                localStorage.setItem(STORAGE_ENTRIES_KEY, JSON.stringify(entries));
+                localStorage.setItem(STORAGE_EXPENSES_KEY, JSON.stringify(expenses));
+                localStorage.setItem(STORAGE_PAYOUTS_KEY, JSON.stringify(payouts));
+            } catch (err) {
+                console.error('Chyba ukladania dát:', err);
+                showToast('Nepodarilo sa uložiť dáta.', 'error');
+            }
+        }
+
+        // --- NAVIGÁCIA A SWIPE MEDZI 3 TABMI ---
+
+        function switchMainTab(index) {
+            if (index < 0 || index > 2) return;
+            activeMainTab = index;
+
+            const activeClasses = [
+                'bg-white text-indigo-700 shadow-xs',
+                'bg-white text-indigo-700 shadow-xs',
+                'bg-white text-emerald-700 shadow-xs'
+            ];
+
+            for (let i = 0; i < 3; i++) {
+                const panel = document.getElementById(`panelTab${i}`);
+                const btn = document.getElementById(`navTab${i}`);
+                if (i === index) {
+                    panel.classList.remove('hidden');
+                    btn.className = `py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-center ${activeClasses[i]}`;
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = 'py-2 px-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900 text-center';
+                }
+            }
+        }
+
+        function switchEarnSubTab(sub) {
+            activeEarnSubTab = sub;
+            const formHours = document.getElementById('entryForm');
+            const formExp = document.getElementById('expenseForm');
+            const btnH = document.getElementById('subTabHours');
+            const btnE = document.getElementById('subTabExpenses');
+
+            if (sub === 'hours') {
+                formHours.classList.remove('hidden');
+                formExp.classList.add('hidden');
+                btnH.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-white text-indigo-700 shadow-xs';
+                btnE.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+            } else {
+                formHours.classList.add('hidden');
+                formExp.classList.remove('hidden');
+                btnH.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:text-slate-900';
+                btnE.className = 'py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-white text-amber-700 shadow-xs';
+            }
+        }
+
+        function initSwipeGestures() {
+            const area = document.getElementById('swipeArea');
+            let startX = 0;
+            let startY = 0;
+            let tracking = false;
+
+            area.addEventListener('touchstart', (e) => {
+                // Neswipujeme ak používateľ ťukol do inputu/selectu
+                if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+                if (e.touches.length !== 1) return;
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                tracking = true;
+            }, { passive: true });
+
+            area.addEventListener('touchend', (e) => {
+                if (!tracking || e.changedTouches.length !== 1) return;
+                tracking = false;
+                const dx = e.changedTouches[0].clientX - startX;
+                const dy = e.changedTouches[0].clientY - startY;
+
+                // Horizontálny pohyb musí byť výrazne väčší ako vertikálny a min. 55px
+                if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                    if (dx < 0 && activeMainTab < 2) {
+                        // Swajp doľava -> ďalší tab vpravo
+                        switchMainTab(activeMainTab + 1);
+                    } else if (dx > 0 && activeMainTab > 0) {
+                        // Swajp doprava -> predchádzajúci tab vľavo
+                        switchMainTab(activeMainTab - 1);
+                    }
+                }
+            }, { passive: true });
+        }
+
+        // --- FILTROVANIE A PREPOČTY ---
+
+        function populateMonthFilter() {
+            const select = document.getElementById('filterMonth');
+            const currentVal = select.value;
+            const monthSet = new Set();
+
+            [...entries, ...expenses, ...payouts].forEach(item => {
+                if (item.date && item.date.length >= 7) {
+                    monthSet.add(item.date.substring(0, 7));
+                }
+            });
+
+            const sorted = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
+            select.innerHTML = '<option value="all">Všetky mesiace</option>';
+            sorted.forEach(ym => {
+                const [year, month] = ym.split('-');
+                const opt = document.createElement('option');
+                opt.value = ym;
+                opt.textContent = `${SLOVAK_MONTHS[parseInt(month, 10) - 1] || month} ${year}`;
+                select.appendChild(opt);
+            });
+
+            if (Array.from(select.options).some(o => o.value === currentVal)) {
+                select.value = currentVal;
+            } else {
+                select.value = 'all';
+            }
+        }
+
+        function getFilteredData() {
+            const monthFilter = document.getElementById('filterMonth').value;
+            const matchMonth = (item) => monthFilter === 'all' || (item.date && item.date.startsWith(monthFilter));
+
+            const filteredEntries = entries
+                .filter(matchMonth)
+                .sort((a, b) => b.date.localeCompare(a.date) || b.startTime.localeCompare(a.startTime));
+
+            const filteredExpenses = expenses
+                .filter(matchMonth)
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            const filteredPayouts = payouts
+                .filter(matchMonth)
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            return { filteredEntries, filteredExpenses, filteredPayouts };
+        }
+
+        function updateLivePreview() {
+            const hours = calculateHours(
+                document.getElementById('inputStart').value,
+                document.getElementById('inputEnd').value,
+                document.getElementById('inputBreak').value
+            );
+            const money = calculateMoney(hours, document.getElementById('inputBonus').checked);
+            document.getElementById('livePreviewHours').textContent = `${formatNumber(hours)} h`;
+            document.getElementById('livePreviewMoney').textContent = formatCurrency(money.total);
+        }
+
+        function renderAll() {
+            populateMonthFilter();
+            const { filteredEntries, filteredExpenses, filteredPayouts } = getFilteredData();
+
+            const monthSelect = document.getElementById('filterMonth');
+            const periodLabel = monthSelect.options[monthSelect.selectedIndex]?.text || 'Všetky mesiace';
+
+            let totalHours = 0;
+            let totalBase = 0;
+            let totalBonus = 0;
+            let bonusCount = 0;
+
+            filteredEntries.forEach(entry => {
+                const h = calculateHours(entry.startTime, entry.endTime, entry.breakMinutes);
+                const m = calculateMoney(h, entry.hasBonus);
+                totalHours += h;
+                totalBase += m.base;
+                totalBonus += m.bonus;
+                if (entry.hasBonus) bonusCount++;
+            });
+
+            const totalExpenses = filteredExpenses.reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
+            const grandTotal = totalBase + totalBonus + totalExpenses;
+            const totalPaid = filteredPayouts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            const remaining = grandTotal - totalPaid;
+
+            let paidPercent = 0;
+            if (grandTotal > 0) {
+                paidPercent = Math.min(100, Math.max(0, Math.round((totalPaid / grandTotal) * 100)));
+            } else if (totalPaid > 0) {
+                paidPercent = 100;
+            }
+
+            // --- TAB 1: PREHĽAD ---
+            const elRemaining = document.getElementById('statRemaining');
+            const elBadge = document.getElementById('statRemainingBadge');
+            elRemaining.textContent = formatCurrency(remaining);
+
+            if (remaining <= 0 && grandTotal > 0) {
+                elRemaining.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-600 mt-1.5 tabular-nums';
+                elBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+                elBadge.textContent = remaining < 0 ? 'Preplatok' : 'Vyplatené';
+            } else {
+                elRemaining.className = 'text-3xl sm:text-4xl font-extrabold text-indigo-700 mt-1.5 tabular-nums';
+                elBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700';
+                elBadge.textContent = 'K doplatku';
+            }
+
+            document.getElementById('statPaidProgress').style.width = `${paidPercent}%`;
+            document.getElementById('statPaidPercentText').textContent = `Vyplatené ${paidPercent} %`;
+            document.getElementById('statPeriodLabel').textContent = periodLabel;
+
+            document.getElementById('statGrandTotal').textContent = formatCurrency(grandTotal);
+            document.getElementById('statTotalPaid').textContent = formatCurrency(totalPaid);
+            document.getElementById('statTotalHours').textContent = `${formatNumber(totalHours)} h`;
+            document.getElementById('statTotalEvents').textContent = String(filteredEntries.length);
+
+            document.getElementById('statRateShort').textContent = `${formatNumber(settings.hourlyRate)} €/h`;
+            document.getElementById('detailBasePay').textContent = formatCurrency(totalBase);
+            document.getElementById('detailBonusCount').textContent = String(bonusCount);
+            document.getElementById('detailBonusPay').textContent = formatCurrency(totalBonus);
+            document.getElementById('detailExpenseCount').textContent = String(filteredExpenses.length);
+            document.getElementById('detailExpensePay').textContent = `+${formatCurrency(totalExpenses)}`;
+            document.getElementById('detailGrandTotal').textContent = formatCurrency(grandTotal);
+            document.getElementById('detailPayoutCount').textContent = String(filteredPayouts.length);
+            document.getElementById('detailTotalPaid').textContent = `-${formatCurrency(totalPaid)}`;
+
+            // --- TAB 0: ZÁROBKY (zoznam akcií + preplatení) ---
+            renderEarningsList(filteredEntries, filteredExpenses);
+
+            // --- TAB 2: VYPLATENÉ (zoznam platieb) ---
+            document.getElementById('payoutRemainingHint').textContent = `Ostáva: ${formatCurrency(remaining)}`;
+            renderPayoutsList(filteredPayouts, totalPaid);
+
+            updateLivePreview();
+        }
+
+        function renderEarningsList(filteredEntries, filteredExpenses) {
+            const query = document.getElementById('searchEarnings').value.trim().toLowerCase();
+
+            // Zjednotíme akcie a preplatenia do jedného prehľadného chronologického zoznamu
+            const combined = [
+                ...filteredEntries.map(e => ({ kind: 'hours', date: e.date, sortTime: e.startTime || '00:00', data: e })),
+                ...filteredExpenses.map(ex => ({ kind: 'expense', date: ex.date, sortTime: '23:59', data: ex }))
+            ].filter(item => {
+                if (!query) return true;
+                return item.data.title.toLowerCase().includes(query);
+            }).sort((a, b) => b.date.localeCompare(a.date) || b.sortTime.localeCompare(a.sortTime));
+
+            document.getElementById('earnListSubtitle').textContent = `${combined.length} ${combined.length === 1 ? 'položka' : (combined.length >= 2 && combined.length <= 4 ? 'položky' : 'položiek')}`;
+
+            const container = document.getElementById('earningsListContainer');
+            const empty = document.getElementById('earningsEmpty');
+
+            if (combined.length === 0) {
+                container.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            container.innerHTML = combined.map(item => {
+                if (item.kind === 'hours') {
+                    const e = item.data;
+                    const h = calculateHours(e.startTime, e.endTime, e.breakMinutes);
+                    const m = calculateMoney(h, e.hasBonus);
+                    const brk = e.breakMinutes > 0 ? ` • -${e.breakMinutes}m` : '';
+
+                    return `
+                        <div class="px-4 py-3 flex items-start justify-between gap-3 hover:bg-slate-50/70 transition-colors">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center flex-wrap gap-1.5">
+                                    <span class="text-[11px] font-semibold text-slate-500 tabular-nums">${formatDateSK(e.date)}</span>
+                                    ${e.hasBonus ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800">Príplatok</span>` : ''}
+                                </div>
+                                <p class="text-sm font-semibold text-slate-900 break-words mt-0.5">${escapeHTML(e.title)}</p>
+                                <p class="text-xs text-slate-500 mt-0.5 tabular-nums">${e.startTime} – ${e.endTime}${brk} (${formatNumber(h)} h)</p>
+                            </div>
+
+                            <div class="flex flex-col items-end gap-1.5 shrink-0">
+                                <span class="text-sm font-bold text-slate-900 tabular-nums">${formatCurrency(m.total)}</span>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="startEditEntry('${e.id}')" title="Upraviť"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                        </svg>
+                                    </button>
+                                    <button type="button" onclick="openDeleteModal('hours', '${e.id}')" title="Zmazať"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const ex = item.data;
+                    return `
+                        <div class="px-4 py-3 flex items-start justify-between gap-3 bg-amber-50/25 hover:bg-amber-50/50 transition-colors">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center flex-wrap gap-1.5">
+                                    <span class="text-[11px] font-semibold text-slate-500 tabular-nums">${formatDateSK(ex.date)}</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800">Preplatenie</span>
+                                </div>
+                                <p class="text-sm font-semibold text-slate-900 break-words mt-0.5">${escapeHTML(ex.title)}</p>
+                            </div>
+
+                            <div class="flex flex-col items-end gap-1.5 shrink-0">
+                                <span class="text-sm font-bold text-amber-700 tabular-nums">+${formatCurrency(ex.amount)}</span>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="startEditExpense('${ex.id}')" title="Upraviť"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-amber-700 hover:bg-amber-100/60 cursor-pointer">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                        </svg>
+                                    </button>
+                                    <button type="button" onclick="openDeleteModal('expenses', '${ex.id}')" title="Zmazať"
+                                        class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        function renderPayoutsList(filteredPayouts, totalPaid) {
+            const count = filteredPayouts.length;
+            document.getElementById('payoutListSubtitle').textContent =
+                `${count} ${count === 1 ? 'platba' : (count >= 2 && count <= 4 ? 'platby' : 'platieb')} • Spolu ${formatCurrency(totalPaid)}`;
+
+            const container = document.getElementById('payoutsListContainer');
+            const empty = document.getElementById('payoutsEmpty');
+
+            if (count === 0) {
+                container.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            container.innerHTML = filteredPayouts.map(p => `
+                <div class="px-4 py-3 flex items-start justify-between gap-3 hover:bg-slate-50/70 transition-colors">
+                    <div class="min-w-0 flex-1">
+                        <span class="text-[11px] font-semibold text-slate-500 tabular-nums">${formatDateSK(p.date)}</span>
+                        <p class="text-sm font-semibold text-slate-900 break-words mt-0.5">${escapeHTML(p.note)}</p>
+                    </div>
+
+                    <div class="flex flex-col items-end gap-1.5 shrink-0">
+                        <span class="text-sm font-bold text-emerald-600 tabular-nums">${formatCurrency(p.amount)}</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="startEditPayout('${p.id}')" title="Upraviť"
+                                class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                </svg>
+                            </button>
+                            <button type="button" onclick="openDeleteModal('payouts', '${p.id}')" title="Zmazať"
+                                class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- RESET A ÚPRAVA FORMULÁROV ---
+
+        function resetEntryForm() {
+            document.getElementById('entryForm').reset();
+            document.getElementById('entryId').value = '';
+            document.getElementById('inputDate').value = getTodayISO();
+            document.getElementById('inputStart').value = '08:00';
+            document.getElementById('inputEnd').value = '16:00';
+            document.getElementById('inputBreak').value = '0';
+            document.getElementById('inputBonus').checked = false;
+            document.getElementById('editHoursBanner').classList.add('hidden');
+            document.getElementById('editHoursBanner').classList.remove('flex');
+            document.getElementById('btnSubmitEntry').textContent = 'Pridať hodiny';
+            updateLivePreview();
+        }
+
+        function resetExpenseForm() {
+            document.getElementById('expenseForm').reset();
+            document.getElementById('expenseId').value = '';
+            document.getElementById('inputExpenseDate').value = getTodayISO();
+            document.getElementById('editExpenseBanner').classList.add('hidden');
+            document.getElementById('editExpenseBanner').classList.remove('flex');
+            document.getElementById('btnSubmitExpense').textContent = 'Pridať preplatenie';
+        }
+
+        function resetPayoutForm() {
+            document.getElementById('payoutForm').reset();
+            document.getElementById('payoutId').value = '';
+            document.getElementById('inputPayoutDate').value = getTodayISO();
+            document.getElementById('editPayoutBanner').classList.add('hidden');
+            document.getElementById('editPayoutBanner').classList.remove('flex');
+            document.getElementById('btnSubmitPayout').textContent = 'Zapísať vyplatenie';
+        }
+
+        function startEditEntry(id) {
+            const e = entries.find(item => item.id === id);
+            if (!e) return;
+            switchMainTab(0);
+            switchEarnSubTab('hours');
+
+            document.getElementById('entryId').value = e.id;
+            document.getElementById('inputTitle').value = e.title;
+            document.getElementById('inputDate').value = e.date;
+            document.getElementById('inputStart').value = e.startTime;
+            document.getElementById('inputEnd').value = e.endTime;
+            document.getElementById('inputBreak').value = e.breakMinutes || 0;
+            document.getElementById('inputBonus').checked = Boolean(e.hasBonus);
+
+            document.getElementById('editHoursBanner').classList.remove('hidden');
+            document.getElementById('editHoursBanner').classList.add('flex');
+            document.getElementById('btnSubmitEntry').textContent = 'Uložiť zmeny';
+            updateLivePreview();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function startEditExpense(id) {
+            const ex = expenses.find(item => item.id === id);
+            if (!ex) return;
+            switchMainTab(0);
+            switchEarnSubTab('expenses');
+
+            document.getElementById('expenseId').value = ex.id;
+            document.getElementById('inputExpenseTitle').value = ex.title;
+            document.getElementById('inputExpenseDate').value = ex.date;
+            document.getElementById('inputExpenseAmount').value = ex.amount;
+
+            document.getElementById('editExpenseBanner').classList.remove('hidden');
+            document.getElementById('editExpenseBanner').classList.add('flex');
+            document.getElementById('btnSubmitExpense').textContent = 'Uložiť zmeny';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function startEditPayout(id) {
+            const p = payouts.find(item => item.id === id);
+            if (!p) return;
+            switchMainTab(2);
+
+            document.getElementById('payoutId').value = p.id;
+            document.getElementById('inputPayoutNote').value = p.note;
+            document.getElementById('inputPayoutDate').value = p.date;
+            document.getElementById('inputPayoutAmount').value = p.amount;
+
+            document.getElementById('editPayoutBanner').classList.remove('hidden');
+            document.getElementById('editPayoutBanner').classList.add('flex');
+            document.getElementById('btnSubmitPayout').textContent = 'Uložiť zmeny';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- MAZANIE ---
+
+        function openDeleteModal(type, id) {
+            let label = '';
+            if (type === 'hours') {
+                const item = entries.find(e => e.id === id);
+                if (!item) return;
+                label = `akciu „${item.title}“ (${formatDateSK(item.date)})`;
+            } else if (type === 'expenses') {
+                const item = expenses.find(e => e.id === id);
+                if (!item) return;
+                label = `preplatenie „${item.title}“ (${formatCurrency(item.amount)})`;
+            } else if (type === 'payouts') {
+                const item = payouts.find(p => p.id === id);
+                if (!item) return;
+                label = `platbu „${item.note}“ (${formatCurrency(item.amount)})`;
+            }
+
+            itemToDelete = { type, id };
+            document.getElementById('deleteModalText').textContent = `Naozaj chceš odstrániť ${label}?`;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeDeleteModal() {
+            itemToDelete = null;
+            const modal = document.getElementById('deleteModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // --- NASTAVENIA ---
+
+        function openSettingsModal() {
+            document.getElementById('settingName').value = settings.workerName || '';
+            document.getElementById('settingRate').value = settings.hourlyRate;
+            document.getElementById('settingBonusType').value = settings.bonusType;
+            document.getElementById('settingBonusValue').value = settings.bonusValue;
+            const modal = document.getElementById('settingsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // --- EXPORT DO PDF ---
+
+        function exportToPDF() {
+            const { filteredEntries, filteredExpenses, filteredPayouts } = getFilteredData();
+            if (filteredEntries.length === 0 && filteredExpenses.length === 0 && filteredPayouts.length === 0) {
+                showToast('V tomto období nie sú žiadne dáta na export.', 'error');
+                return;
+            }
+
+            const monthSelect = document.getElementById('filterMonth');
+            const periodLabel = monthSelect.options[monthSelect.selectedIndex].text;
+            const periodFileSlug = monthSelect.value === 'all' ? 'vsetky' : monthSelect.value;
+
+            const chronoEntries = [...filteredEntries].sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+            const chronoExpenses = [...filteredExpenses].sort((a, b) => a.date.localeCompare(b.date));
+            const chronoPayouts = [...filteredPayouts].sort((a, b) => a.date.localeCompare(b.date));
+
+            let totalHours = 0;
+            let totalBase = 0;
+            let totalBonus = 0;
+
+            const hoursRowsHtml = chronoEntries.map((entry, idx) => {
+                const h = calculateHours(entry.startTime, entry.endTime, entry.breakMinutes);
+                const m = calculateMoney(h, entry.hasBonus);
+                totalHours += h;
+                totalBase += m.base;
+                totalBonus += m.bonus;
+
+                const bg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
+                return `
+                    <tr style="background-color: ${bg}; border-bottom: 1px solid #e2e8f0;">
+                        <td style="padding: 7px 9px; font-size: 11px; color: #334155; white-space: nowrap;">${formatDateSK(entry.date)}</td>
+                        <td style="padding: 7px 9px; font-size: 11px; font-weight: 600; color: #0f172a;">${escapeHTML(entry.title)}</td>
+                        <td style="padding: 7px 9px; font-size: 11px; color: #334155; white-space: nowrap;">${entry.startTime} – ${entry.endTime}${entry.breakMinutes > 0 ? ` (-${entry.breakMinutes}m)` : ''}</td>
+                        <td style="padding: 7px 9px; font-size: 11px; text-align: center; color: ${entry.hasBonus ? '#b45309' : '#64748b'}; font-weight: ${entry.hasBonus ? '700' : '400'};">${entry.hasBonus ? 'Áno' : 'Nie'}</td>
+                        <td style="padding: 7px 9px; font-size: 11px; text-align: right; color: #0f172a; font-weight: 600;">${formatNumber(h)} h</td>
+                        <td style="padding: 7px 9px; font-size: 11px; text-align: right; color: #0f172a; font-weight: 700;">${formatCurrency(m.total)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const totalExpenses = chronoExpenses.reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
+            const totalPaid = chronoPayouts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            const grandTotal = totalBase + totalBonus + totalExpenses;
+            const remaining = grandTotal - totalPaid;
+
+            const expensesSectionHtml = chronoExpenses.length > 0 ? `
+                <h2 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 16px 0 8px 0;">Preplatenia navyše</h2>
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 14px;">
+                    <thead>
+                        <tr style="background-color: #fffbeb; border-bottom: 1px solid #fde68a;">
+                            <th style="padding: 7px 9px; text-align: left; font-size: 11px; color: #92400e;">Dátum</th>
+                            <th style="padding: 7px 9px; text-align: left; font-size: 11px; color: #92400e;">Za čo sa prepláca</th>
+                            <th style="padding: 7px 9px; text-align: right; font-size: 11px; color: #92400e;">Suma</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${chronoExpenses.map(ex => `
+                            <tr style="border-bottom: 1px solid #f1f5f9;">
+                                <td style="padding: 6px 9px; font-size: 11px; color: #334155; width: 95px;">${formatDateSK(ex.date)}</td>
+                                <td style="padding: 6px 9px; font-size: 11px; color: #0f172a; font-weight: 600;">${escapeHTML(ex.title)}</td>
+                                <td style="padding: 6px 9px; font-size: 11px; text-align: right; color: #b45309; font-weight: 700;">+${formatCurrency(ex.amount)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            ` : '';
+
+            const payoutsSectionHtml = chronoPayouts.length > 0 ? `
+                <h2 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 16px 0 8px 0;">Už vyplatené sumy</h2>
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 14px;">
+                    <thead>
+                        <tr style="background-color: #ecfdf5; border-bottom: 1px solid #a7f3d0;">
+                            <th style="padding: 7px 9px; text-align: left; font-size: 11px; color: #065f46;">Dátum</th>
+                            <th style="padding: 7px 9px; text-align: left; font-size: 11px; color: #065f46;">Popis</th>
+                            <th style="padding: 7px 9px; text-align: right; font-size: 11px; color: #065f46;">Vyplatené</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${chronoPayouts.map(p => `
+                            <tr style="border-bottom: 1px solid #f1f5f9;">
+                                <td style="padding: 6px 9px; font-size: 11px; color: #334155; width: 95px;">${formatDateSK(p.date)}</td>
+                                <td style="padding: 6px 9px; font-size: 11px; color: #0f172a; font-weight: 600;">${escapeHTML(p.note)}</td>
+                                <td style="padding: 6px 9px; font-size: 11px; text-align: right; color: #059669; font-weight: 700;">-${formatCurrency(p.amount)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            ` : '';
+
+            const bonusDesc = settings.bonusType === 'percent'
+                ? `+${formatNumber(settings.bonusValue)} %`
+                : `+${formatCurrency(settings.bonusValue)}/h`;
+
+            const pdfHtml = `
+                <div style="font-family: 'Inter', Arial, sans-serif; color: #0f172a; padding: 20px; background: #ffffff;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #4f46e5; padding-bottom: 12px; margin-bottom: 16px;">
+                        <div>
+                            <h1 style="margin: 0; font-size: 18px; font-weight: 800; color: #0f172a;">Výkaz pracovných hodín a vyúčtovanie</h1>
+                            <p style="margin: 4px 0 0 0; font-size: 12px; color: #475569;">Obdobie: <strong>${escapeHTML(periodLabel)}</strong></p>
+                            ${settings.workerName ? `<p style="margin: 2px 0 0 0; font-size: 12px; color: #475569;">Pracovník: <strong>${escapeHTML(settings.workerName)}</strong></p>` : ''}
+                        </div>
+                        <div style="text-align: right; font-size: 11px; color: #475569;">
+                            <div>Dátum: <strong>${formatDateSK(getTodayISO())}</strong></div>
+                            <div style="margin-top: 2px;">Sadzba: <strong>${formatCurrency(settings.hourlyRate)}/h</strong> (${bonusDesc})</div>
+                        </div>
+                    </div>
+
+                    ${chronoEntries.length > 0 ? `
+                        <h2 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 0 0 8px 0;">Odpracované hodiny (${chronoEntries.length} akcií)</h2>
+                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 14px;">
+                            <thead>
+                                <tr style="background-color: #f1f5f9; border-bottom: 2px solid #cbd5e1;">
+                                    <th style="padding: 8px 9px; text-align: left; font-size: 11px; color: #334155;">Dátum</th>
+                                    <th style="padding: 8px 9px; text-align: left; font-size: 11px; color: #334155;">Názov akcie</th>
+                                    <th style="padding: 8px 9px; text-align: left; font-size: 11px; color: #334155;">Čas</th>
+                                    <th style="padding: 8px 9px; text-align: center; font-size: 11px; color: #334155;">Príplatok</th>
+                                    <th style="padding: 8px 9px; text-align: right; font-size: 11px; color: #334155;">Hodiny</th>
+                                    <th style="padding: 8px 9px; text-align: right; font-size: 11px; color: #334155;">Suma</th>
+                                </tr>
+                            </thead>
+                            <tbody>${hoursRowsHtml}</tbody>
+                        </table>
+                    ` : ''}
+
+                    ${expensesSectionHtml}
+                    ${payoutsSectionHtml}
+
+                    <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+                        <div style="width: 290px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #475569; margin-bottom: 5px;">
+                                <span>Odpracované hodiny:</span>
+                                <strong style="color: #0f172a;">${formatNumber(totalHours)} h</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #475569; margin-bottom: 5px;">
+                                <span>Mzda + príplatky:</span>
+                                <strong style="color: #0f172a;">${formatCurrency(totalBase + totalBonus)}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #475569; margin-bottom: 6px;">
+                                <span>Preplatenia navyše:</span>
+                                <strong style="color: #b45309;">+${formatCurrency(totalExpenses)}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #0f172a; padding: 7px 0; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; margin-bottom: 7px;">
+                                <span>Celkom na výplate:</span>
+                                <span>${formatCurrency(grandTotal)}</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #059669; margin-bottom: 8px;">
+                                <span>Už vyplatené:</span>
+                                <strong>-${formatCurrency(totalPaid)}</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; color: #4338ca;">
+                                <span>Ostáva doplatiť:</span>
+                                <span>${formatCurrency(remaining)}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            showToast('Generujem PDF...');
+            try {
+                html2pdf().set({
+                    margin: [8, 8, 8, 8],
+                    filename: `vykaz_${periodFileSlug}.pdf`,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                }).from(pdfHtml).save().then(() => {
+                    showToast('PDF bolo stiahnuté.');
+                }).catch(err => {
+                    console.error(err);
+                    showToast('Chyba pri generovaní PDF.', 'error');
+                });
+            } catch (err) {
+                console.error(err);
+                showToast('Chyba pri exporte PDF.', 'error');
+            }
+        }
+
+        // --- INICIALIZÁCIA ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            const today = getTodayISO();
+            document.getElementById('inputDate').value = today;
+            document.getElementById('inputExpenseDate').value = today;
+            document.getElementById('inputPayoutDate').value = today;
+
+            // Otvoriť predvolene stredný tab (Prehľad)
+            switchMainTab(1);
+            initSwipeGestures();
+            renderAll();
+
+            // Živý výpočet
+            ['inputStart', 'inputEnd', 'inputBreak', 'inputBonus'].forEach(id => {
+                document.getElementById(id).addEventListener('input', updateLivePreview);
+                document.getElementById(id).addEventListener('change', updateLivePreview);
+            });
+
+            // Odoslanie: Hodiny
+            document.getElementById('entryForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('entryId').value;
+                const title = document.getElementById('inputTitle').value.trim();
+                const date = document.getElementById('inputDate').value;
+                const startTime = document.getElementById('inputStart').value;
+                const endTime = document.getElementById('inputEnd').value;
+                const breakMinutes = Math.max(0, parseInt(document.getElementById('inputBreak').value, 10) || 0);
+                const hasBonus = document.getElementById('inputBonus').checked;
+
+                if (!title || !date || !startTime || !endTime) {
+                    showToast('Vyplň povinné polia.', 'error');
+                    return;
+                }
+                if (calculateHours(startTime, endTime, breakMinutes) <= 0) {
+                    showToast('Odpracovaný čas musí byť väčší ako 0 h.', 'error');
+                    return;
+                }
+
+                if (id) {
+                    const idx = entries.findIndex(item => item.id === id);
+                    if (idx !== -1) entries[idx] = { id, title, date, startTime, endTime, breakMinutes, hasBonus };
+                    showToast('Záznam bol upravený.');
+                } else {
+                    entries.push({
+                        id: 'rec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                        title, date, startTime, endTime, breakMinutes, hasBonus
+                    });
+                    showToast('Hodiny boli pridané.');
+                }
+
+                saveData();
+                resetEntryForm();
+                renderAll();
+            });
+
+            // Odoslanie: Preplatenie
+            document.getElementById('expenseForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('expenseId').value;
+                const title = document.getElementById('inputExpenseTitle').value.trim();
+                const date = document.getElementById('inputExpenseDate').value;
+                const amount = parseFloat(document.getElementById('inputExpenseAmount').value);
+
+                if (!title || !date || isNaN(amount) || amount <= 0) {
+                    showToast('Zadaj popis, dátum a sumu.', 'error');
+                    return;
+                }
+
+                if (id) {
+                    const idx = expenses.findIndex(item => item.id === id);
+                    if (idx !== -1) expenses[idx] = { id, title, date, amount };
+                    showToast('Preplatenie bolo upravené.');
+                } else {
+                    expenses.push({
+                        id: 'exp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                        title, date, amount
+                    });
+                    showToast('Preplatenie bolo pridané.');
+                }
+
+                saveData();
+                resetExpenseForm();
+                renderAll();
+            });
+
+            // Odoslanie: Vyplatené
+            document.getElementById('payoutForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('payoutId').value;
+                const note = document.getElementById('inputPayoutNote').value.trim();
+                const date = document.getElementById('inputPayoutDate').value;
+                const amount = parseFloat(document.getElementById('inputPayoutAmount').value);
+
+                if (!note || !date || isNaN(amount) || amount <= 0) {
+                    showToast('Zadaj popis, dátum a sumu.', 'error');
+                    return;
+                }
+
+                if (id) {
+                    const idx = payouts.findIndex(item => item.id === id);
+                    if (idx !== -1) payouts[idx] = { id, note, date, amount };
+                    showToast('Platba bola upravená.');
+                } else {
+                    payouts.push({
+                        id: 'pay_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                        note, date, amount
+                    });
+                    showToast('Vyplatenie bolo zapísané.');
+                }
+
+                saveData();
+                resetPayoutForm();
+                renderAll();
+            });
+
+            // Zrušenie úprav
+            document.getElementById('btnCancelEdit').addEventListener('click', resetEntryForm);
+            document.getElementById('btnCancelExpenseEdit').addEventListener('click', resetExpenseForm);
+            document.getElementById('btnCancelPayoutEdit').addEventListener('click', resetPayoutForm);
+
+            // Filtre a vyhľadávanie
+            document.getElementById('filterMonth').addEventListener('change', renderAll);
+            document.getElementById('searchEarnings').addEventListener('input', () => {
+                const { filteredEntries, filteredExpenses } = getFilteredData();
+                renderEarningsList(filteredEntries, filteredExpenses);
+            });
+
+            // Nastavenia
+            document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+            document.getElementById('btnQuickRate').addEventListener('click', openSettingsModal);
+            document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
+            document.getElementById('btnCancelSettings').addEventListener('click', closeSettingsModal);
+
+            document.getElementById('settingsForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                settings.workerName = document.getElementById('settingName').value.trim();
+                settings.hourlyRate = Math.max(0, parseFloat(document.getElementById('settingRate').value) || 0);
+                settings.bonusType = document.getElementById('settingBonusType').value;
+                settings.bonusValue = Math.max(0, parseFloat(document.getElementById('settingBonusValue').value) || 0);
+
+                saveData();
+                closeSettingsModal();
+                renderAll();
+                showToast('Nastavenia uložené.');
+            });
+
+            // Potvrdenie zmazania
+            document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
+            document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+                if (!itemToDelete) return;
+                const { type, id } = itemToDelete;
+
+                if (type === 'hours') {
+                    entries = entries.filter(e => e.id !== id);
+                    if (document.getElementById('entryId').value === id) resetEntryForm();
+                } else if (type === 'expenses') {
+                    expenses = expenses.filter(e => e.id !== id);
+                    if (document.getElementById('expenseId').value === id) resetExpenseForm();
+                } else if (type === 'payouts') {
+                    payouts = payouts.filter(p => p.id !== id);
+                    if (document.getElementById('payoutId').value === id) resetPayoutForm();
+                }
+
+                saveData();
+                closeDeleteModal();
+                renderAll();
+                showToast('Položka zmazaná.');
+            });
+
+            // PDF export
+            document.getElementById('btnExportPdf').addEventListener('click', exportToPDF);
+
+            // Zatváranie modálov klikom mimo
+            document.getElementById('settingsModal').addEventListener('click', (e) => {
+                if (e.target.id === 'settingsModal') closeSettingsModal();
+            });
+            document.getElementById('deleteModal').addEventListener('click', (e) => {
+                if (e.target.id === 'deleteModal') closeDeleteModal();
+            });
+        });
+    </script>
+</body>
+</html>
+```
