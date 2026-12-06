@@ -54,6 +54,9 @@
         html.dark .bg-slate-100 {
             background-color: #0f172a !important;
         }
+        html.dark .bg-slate-200 {
+            background-color: #334155 !important;
+        }
         html.dark nav.bg-slate-100 button.bg-white,
         html.dark #subTabHours.bg-white,
         html.dark #subTabExpenses.bg-white {
@@ -65,6 +68,9 @@
         html.dark .bg-indigo-50,
         html.dark .bg-indigo-50\/70 {
             background-color: rgba(79, 70, 229, 0.2) !important;
+        }
+        html.dark .bg-indigo-200 {
+            background-color: rgba(99, 102, 241, 0.42) !important;
         }
         html.dark .bg-emerald-50,
         html.dark .bg-emerald-50\/60 {
@@ -85,7 +91,8 @@
         html.dark .border-indigo-100 {
             border-color: rgba(99, 102, 241, 0.35) !important;
         }
-        html.dark .border-emerald-100 {
+        html.dark .border-emerald-100,
+        html.dark .border-emerald-200 {
             border-color: rgba(16, 185, 129, 0.3) !important;
         }
         html.dark .border-amber-200 {
@@ -158,7 +165,7 @@
     <!-- Kompaktná horná lišta -->
     <header class="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-30">
         <div class="max-w-xl mx-auto px-4 pt-3 pb-2.5 space-y-2.5">
-            <!-- Horný riadok: Logo, filter mesiaca, nastavenia a PDF -->
+            <!-- Horný riadok: Logo, filter mesiaca, nastavenia a PDF/WhatsApp -->
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                     <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
@@ -175,7 +182,7 @@
                         <option value="all">Všetky mesiace</option>
                     </select>
 
-                    <button id="btnOpenSettings" type="button" title="Nastavenia sadzby"
+                    <button id="btnOpenSettings" type="button" title="Nastavenia a záloha"
                         class="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition-colors cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -183,10 +190,10 @@
                         </svg>
                     </button>
 
-                    <button id="btnExportPdf" type="button" title="Exportovať do PDF"
+                    <button id="btnOpenExport" type="button" title="Export PDF a WhatsApp"
                         class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                         </svg>
                         <span>PDF</span>
                     </button>
@@ -401,7 +408,7 @@
                 </div>
             </div>
 
-            <!-- Podrobný riadkový rozpis (nič sa neorezáva) -->
+            <!-- Podrobný riadkový rozpis -->
             <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
                 <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                     <h2 class="text-sm font-bold text-slate-900">Rozpis výplaty</h2>
@@ -430,6 +437,44 @@
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-slate-600">Už vyplatené (<span id="detailPayoutCount">0</span>×)</span>
                         <span id="detailTotalPaid" class="font-semibold text-emerald-600 tabular-nums">-0,00 €</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mesačný graf zárobkov -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Graf zárobkov</h2>
+                        <p id="chartYearSummary" class="text-xs text-slate-500 tabular-nums">Spolu za rok: 0,00 €</p>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" id="btnChartPrevYear" title="Predchádzajúci rok"
+                            class="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                            </svg>
+                        </button>
+                        <span id="chartYearLabel" class="text-xs font-bold text-slate-800 px-1.5 tabular-nums">2026</span>
+                        <button type="button" id="btnChartNextYear" title="Nasledujúci rok"
+                            class="w-7 h-7 rounded-lg border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="px-4 pt-3 pb-4">
+                    <!-- Detail vybraného mesiaca v grafe -->
+                    <div id="chartActiveInfo" class="mb-3 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
+                        <span id="chartSelectedMonthName" class="font-semibold text-slate-700">Ťukni na mesiac pre detail</span>
+                        <span id="chartSelectedMonthValue" class="font-bold text-indigo-700 tabular-nums">0,00 €</span>
+                    </div>
+
+                    <!-- 12 stĺpcov pre mesiace v roku -->
+                    <div id="monthlyChartBars" class="grid grid-cols-12 gap-1.5 items-end h-36 pt-2">
+                        <!-- Dynamicky generované stĺpce -->
                     </div>
                 </div>
             </div>
@@ -508,11 +553,57 @@
         </section>
     </main>
 
-    <!-- Modálne okno: Nastavenia sadzby a príplatkov -->
+    <!-- Modálne okno: Export PDF a WhatsApp zdieľanie -->
+    <div id="exportModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Export a zdieľanie</h3>
+                    <p id="exportPeriodHint" class="text-xs text-slate-500 mt-0.5">Obdobie: Všetky mesiace</p>
+                </div>
+                <button type="button" id="btnCloseExport" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-2.5 mt-4">
+                <!-- 1. Priame zdieľanie PDF (WhatsApp / Messenger / E-mail) -->
+                <button type="button" id="btnSharePdfWhatsApp"
+                    class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12.031 2c-5.516 0-9.969 4.453-9.969 9.969 0 1.766.469 3.484 1.359 5L2 22l5.156-1.359c1.469.797 3.125 1.219 4.875 1.219 5.516 0 9.969-4.453 9.969-9.969S17.547 2 12.031 2zm5.828 14.125c-.25.703-1.438 1.344-2 1.422-.516.078-1.172.109-1.891-.125-.438-.141-1-.328-1.719-.641-3.031-1.313-5-4.375-5.156-4.578-.156-.203-1.234-1.641-1.234-3.125s.781-2.219 1.063-2.516c.281-.297.609-.375.813-.375.203 0 .406.016.578.016.188 0 .438-.078.688.516.25.609.859 2.094.938 2.25.078.156.125.344.031.547-.094.203-.141.328-.281.5-.141.172-.297.375-.422.5-.141.141-.297.297-.125.594.172.297.766 1.266 1.641 2.047 1.125 1 2.078 1.313 2.375 1.469.297.156.469.125.641-.078.172-.203.75-.875.953-1.172.203-.297.406-.25.688-.141.281.109 1.781.844 2.094 1 .313.156.516.234.594.359.078.125.078.734-.172 1.438z"/>
+                    </svg>
+                    <span>Poslať PDF (WhatsApp / Zdieľať)</span>
+                </button>
+
+                <!-- 2. Klasické stiahnutie PDF -->
+                <button type="button" id="btnDownloadPdf"
+                    class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>Stiahnuť PDF do mobilu</span>
+                </button>
+
+                <!-- 3. Textový súhrn rovno do WhatsAppu -->
+                <button type="button" id="btnShareTextWhatsApp"
+                    class="w-full py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                    <span>Poslať textový súhrn na WhatsApp</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modálne okno: Nastavenia sadzby, tmavý režim a záloha dát -->
     <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-slate-200">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl border border-slate-200">
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-base font-bold text-slate-900">Nastavenia sadzby a PDF</h3>
+                <h3 class="text-base font-bold text-slate-900">Nastavenia a záloha</h3>
                 <button type="button" id="btnCloseSettings" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -560,7 +651,7 @@
                     </div>
                 </label>
 
-                <div class="pt-2 flex gap-2 justify-end">
+                <div class="pt-1 flex gap-2 justify-end">
                     <button type="button" id="btnCancelSettings" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium cursor-pointer">
                         Zrušiť
                     </button>
@@ -569,6 +660,33 @@
                     </button>
                 </div>
             </form>
+
+            <!-- Sekcia: Záloha a obnova dát -->
+            <div class="mt-5 pt-4 border-t border-slate-200 space-y-2.5">
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wide text-slate-500">Záloha a obnova dát</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">Ulož si všetky záznamy do súboru pre prípad zmeny telefónu.</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="btnExportBackup"
+                        class="py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>Stiahnuť zálohu</span>
+                    </button>
+
+                    <button type="button" id="btnImportBackup"
+                        class="py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        <span>Obnoviť zálohu</span>
+                    </button>
+                </div>
+                <input type="file" id="inputBackupFile" accept=".json,application/json" class="hidden">
+            </div>
         </div>
     </div>
 
@@ -598,7 +716,7 @@
         /**
          * Evidencia pracovných hodín — 3-tabová aplikácia so swipovaním
          * Tab 0 (vľavo): Zárobky (hodiny, preplatenia a zoznam akcií)
-         * Tab 1 (stred - hlavný): Prehľad a štatistiky
+         * Tab 1 (stred - hlavný): Prehľad, štatistiky a mesačný graf
          * Tab 2 (vpravo): Vyplatené sumy a ich zoznam
          */
 
@@ -624,10 +742,16 @@
         let activeEarnSubTab = 'hours';
         let itemToDelete = null;
         let isMonthFilterInitialized = false;
+        let chartYear = new Date().getFullYear();
 
         const SLOVAK_MONTHS = [
             'Január', 'Február', 'Marec', 'Apríl', 'Máj', 'Jún',
             'Júl', 'August', 'September', 'Október', 'November', 'December'
+        ];
+
+        const SLOVAK_MONTHS_SHORT = [
+            'Jan', 'Feb', 'Mar', 'Apr', 'Máj', 'Jún',
+            'Júl', 'Aug', 'Sep', 'Okt', 'Nov', 'Dec'
         ];
 
         // --- POMOCNÉ FUNKCIE ---
@@ -714,7 +838,7 @@
             toastTimer = setTimeout(() => {
                 toast.classList.add('hidden');
                 toast.classList.remove('flex');
-            }, 2600);
+            }, 2800);
         }
 
         // --- LOCALSTORAGE ---
@@ -744,6 +868,65 @@
                 console.error('Chyba ukladania dát:', err);
                 showToast('Nepodarilo sa uložiť dáta.', 'error');
             }
+        }
+
+        // --- ZÁLOHA A OBNOVA DÁT ---
+
+        function exportBackup() {
+            const payload = {
+                app: 'EvidenciaHodin',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                settings,
+                entries,
+                expenses,
+                payouts
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Evidencia_Zaloha_${getTodayISO()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Záloha bola stiahnutá.');
+        }
+
+        function handleBackupImport(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.expenses) || !Array.isArray(parsed.payouts)) {
+                        showToast('Neplatný súbor zálohy.', 'error');
+                        return;
+                    }
+
+                    const totalCount = parsed.entries.length + parsed.expenses.length + parsed.payouts.length;
+                    const confirmed = confirm(`Obnoviť zálohu (${totalCount} položiek)? Aktuálne údaje v aplikácii budú nahradené údajmi zo zálohy.`);
+                    if (!confirmed) return;
+
+                    entries = parsed.entries;
+                    expenses = parsed.expenses;
+                    payouts = parsed.payouts;
+                    if (parsed.settings && typeof parsed.settings === 'object') {
+                        settings = { ...settings, ...parsed.settings };
+                    }
+
+                    applyTheme(settings.darkMode);
+                    saveData();
+                    closeSettingsModal();
+                    renderAll();
+                    showToast('Dáta boli úspešne obnovené.');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Nepodarilo sa prečítať zálohu.', 'error');
+                }
+            };
+            reader.readAsText(file);
         }
 
         // --- NAVIGÁCIA A SWIPE MEDZI 3 TABMI ---
@@ -798,7 +981,6 @@
             let tracking = false;
 
             area.addEventListener('touchstart', (e) => {
-                // Neswipujeme ak používateľ ťukol do inputu/selectu
                 if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
                 if (e.touches.length !== 1) return;
                 startX = e.touches[0].clientX;
@@ -812,13 +994,10 @@
                 const dx = e.changedTouches[0].clientX - startX;
                 const dy = e.changedTouches[0].clientY - startY;
 
-                // Horizontálny pohyb musí byť výrazne väčší ako vertikálny a min. 55px
                 if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
                     if (dx < 0 && activeMainTab < 2) {
-                        // Swajp doľava -> ďalší tab vpravo
                         switchMainTab(activeMainTab + 1);
                     } else if (dx > 0 && activeMainTab > 0) {
-                        // Swajp doprava -> predchádzajúci tab vľavo
                         switchMainTab(activeMainTab - 1);
                     }
                 }
@@ -889,6 +1068,98 @@
             document.getElementById('livePreviewMoney').textContent = formatCurrency(money.total);
         }
 
+        // --- MESAČNÝ GRAF ZÁROBKOV ---
+
+        function renderMonthlyChart() {
+            const yearStr = String(chartYear);
+            const selectedFilter = document.getElementById('filterMonth').value;
+            const monthlyTotals = Array(12).fill(0);
+            const monthlyHours = Array(12).fill(0);
+
+            entries.forEach(e => {
+                if (e.date && e.date.startsWith(yearStr + '-')) {
+                    const mIdx = parseInt(e.date.substring(5, 7), 10) - 1;
+                    if (mIdx >= 0 && mIdx < 12) {
+                        const h = calculateHours(e.startTime, e.endTime, e.breakMinutes);
+                        const m = calculateMoney(h, e.hasBonus);
+                        monthlyTotals[mIdx] += m.total;
+                        monthlyHours[mIdx] += h;
+                    }
+                }
+            });
+
+            expenses.forEach(ex => {
+                if (ex.date && ex.date.startsWith(yearStr + '-')) {
+                    const mIdx = parseInt(ex.date.substring(5, 7), 10) - 1;
+                    if (mIdx >= 0 && mIdx < 12) {
+                        monthlyTotals[mIdx] += (Number(ex.amount) || 0);
+                    }
+                }
+            });
+
+            const yearTotal = monthlyTotals.reduce((a, b) => a + b, 0);
+            const yearHours = monthlyHours.reduce((a, b) => a + b, 0);
+            const maxVal = Math.max(...monthlyTotals, 1);
+
+            document.getElementById('chartYearLabel').textContent = yearStr;
+            document.getElementById('chartYearSummary').textContent = `Spolu za ${yearStr}: ${formatCurrency(yearTotal)} (${formatNumber(yearHours)} h)`;
+
+            // Zistíme, ktorý mesiac zvýrazniť v detaile grafu
+            let highlightIdx = -1;
+            if (selectedFilter !== 'all' && selectedFilter.startsWith(yearStr + '-')) {
+                highlightIdx = parseInt(selectedFilter.substring(5, 7), 10) - 1;
+            }
+
+            if (highlightIdx >= 0) {
+                document.getElementById('chartSelectedMonthName').textContent = `${SLOVAK_MONTHS[highlightIdx]} ${yearStr} (${formatNumber(monthlyHours[highlightIdx])} h)`;
+                document.getElementById('chartSelectedMonthValue').textContent = formatCurrency(monthlyTotals[highlightIdx]);
+            } else {
+                document.getElementById('chartSelectedMonthName').textContent = `Celý rok ${yearStr} • ťukni na stĺpec`;
+                document.getElementById('chartSelectedMonthValue').textContent = formatCurrency(yearTotal);
+            }
+
+            const container = document.getElementById('monthlyChartBars');
+            container.innerHTML = monthlyTotals.map((val, idx) => {
+                const monthNum = String(idx + 1).padStart(2, '0');
+                const ym = `${yearStr}-${monthNum}`;
+                const isSelected = selectedFilter === ym;
+                const hasData = val > 0;
+                const heightPct = hasData ? Math.max(10, Math.round((val / maxVal) * 100)) : 4;
+
+                const barColor = isSelected
+                    ? 'bg-indigo-600'
+                    : (hasData ? 'bg-indigo-200 hover:bg-indigo-400' : 'bg-slate-100');
+
+                const labelColor = isSelected
+                    ? 'text-indigo-700 font-bold'
+                    : 'text-slate-400 font-medium';
+
+                return `
+                    <button type="button" onclick="selectMonthFromChart('${ym}')" title="${SLOVAK_MONTHS[idx]} ${yearStr}: ${formatCurrency(val)}"
+                        class="flex flex-col items-center justify-end h-full gap-1.5 group cursor-pointer focus:outline-none">
+                        <div class="w-full flex-1 flex items-end justify-center">
+                            <div class="w-full max-w-[18px] rounded-t-md transition-all duration-300 ${barColor}" style="height: ${heightPct}%"></div>
+                        </div>
+                        <span class="text-[10px] leading-none ${labelColor}">${SLOVAK_MONTHS_SHORT[idx]}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectMonthFromChart(ym) {
+            const select = document.getElementById('filterMonth');
+            // Ak tento mesiac ešte nie je v zozname možností, pridáme ho
+            if (!Array.from(select.options).some(o => o.value === ym)) {
+                const [year, month] = ym.split('-');
+                const opt = document.createElement('option');
+                opt.value = ym;
+                opt.textContent = `${SLOVAK_MONTHS[parseInt(month, 10) - 1] || month} ${year}`;
+                select.appendChild(opt);
+            }
+            select.value = ym;
+            renderAll();
+        }
+
         function renderAll() {
             populateMonthFilter();
             const { filteredEntries, filteredExpenses, filteredPayouts } = getFilteredData();
@@ -956,10 +1227,13 @@
             document.getElementById('detailPayoutCount').textContent = String(filteredPayouts.length);
             document.getElementById('detailTotalPaid').textContent = `-${formatCurrency(totalPaid)}`;
 
-            // --- TAB 0: ZÁROBKY (zoznam akcií + preplatení) ---
+            // Aktualizovať graf
+            renderMonthlyChart();
+
+            // --- TAB 0: ZÁROBKY ---
             renderEarningsList(filteredEntries, filteredExpenses);
 
-            // --- TAB 2: VYPLATENÉ (zoznam platieb) ---
+            // --- TAB 2: VYPLATENÉ ---
             document.getElementById('payoutRemainingHint').textContent = `Ostáva: ${formatCurrency(remaining)}`;
             renderPayoutsList(filteredPayouts, totalPaid);
 
@@ -969,7 +1243,6 @@
         function renderEarningsList(filteredEntries, filteredExpenses) {
             const query = document.getElementById('searchEarnings').value.trim().toLowerCase();
 
-            // Zjednotíme akcie a preplatenia do jedného prehľadného chronologického zoznamu
             const combined = [
                 ...filteredEntries.map(e => ({ kind: 'hours', date: e.date, sortTime: e.startTime || '00:00', data: e })),
                 ...filteredExpenses.map(ex => ({ kind: 'expense', date: ex.date, sortTime: '23:59', data: ex }))
@@ -1225,7 +1498,7 @@
             modal.classList.remove('flex');
         }
 
-        // --- NASTAVENIA ---
+        // --- NASTAVENIA A EXPORT MODÁL ---
 
         function openSettingsModal() {
             document.getElementById('settingName').value = settings.workerName || '';
@@ -1239,25 +1512,40 @@
         }
 
         function closeSettingsModal() {
-            // Ak používateľ zrušil nastavenia bez uloženia, vrátime uloženú tému
             applyTheme(settings.darkMode);
             const modal = document.getElementById('settingsModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
-        // --- EXPORT DO PDF ---
+        function openExportModal() {
+            const monthSelect = document.getElementById('filterMonth');
+            const periodLabel = monthSelect.options[monthSelect.selectedIndex]?.text || 'Všetky mesiace';
+            document.getElementById('exportPeriodHint').textContent = `Obdobie: ${periodLabel}`;
+            const modal = document.getElementById('exportModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
 
-        function exportToPDF() {
+        function closeExportModal() {
+            const modal = document.getElementById('exportModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // --- PRÍPRAVA PDF A ZDIEĽANIE NA WHATSAPP ---
+
+        function buildPdfPayload() {
             const { filteredEntries, filteredExpenses } = getFilteredData();
             if (filteredEntries.length === 0 && filteredExpenses.length === 0) {
                 showToast('V tomto období nie sú žiadne dáta na export.', 'error');
-                return;
+                return null;
             }
 
             const monthSelect = document.getElementById('filterMonth');
             const periodLabel = monthSelect.options[monthSelect.selectedIndex].text;
             const periodFileSlug = periodLabel.replace(/\s+/g, '_');
+            const filename = `Výkaz_${periodFileSlug}.pdf`;
 
             const chronoEntries = [...filteredEntries].sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
             const chronoExpenses = [...filteredExpenses].sort((a, b) => a.date.localeCompare(b.date));
@@ -1371,15 +1659,36 @@
                 </div>
             `;
 
+            return {
+                pdfHtml,
+                filename,
+                periodLabel,
+                totalHours,
+                totalBase,
+                totalBonus,
+                totalExpenses,
+                grandTotal,
+                eventsCount: chronoEntries.length
+            };
+        }
+
+        function getPdfOptions(filename) {
+            return {
+                margin: [8, 8, 8, 8],
+                filename,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+        }
+
+        function exportToPDF() {
+            const payload = buildPdfPayload();
+            if (!payload) return;
+            closeExportModal();
             showToast('Generujem PDF...');
             try {
-                html2pdf().set({
-                    margin: [8, 8, 8, 8],
-                    filename: `Výkaz_${periodFileSlug}.pdf`,
-                    image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2, useCORS: true },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-                }).from(pdfHtml).save().then(() => {
+                html2pdf().set(getPdfOptions(payload.filename)).from(payload.pdfHtml).save().then(() => {
                     showToast('PDF bolo stiahnuté.');
                 }).catch(err => {
                     console.error(err);
@@ -1391,6 +1700,60 @@
             }
         }
 
+        async function sharePdfViaWhatsApp() {
+            const payload = buildPdfPayload();
+            if (!payload) return;
+            closeExportModal();
+            showToast('Pripravujem PDF na zdieľanie...');
+
+            try {
+                const pdfBlob = await html2pdf().set(getPdfOptions(payload.filename)).from(payload.pdfHtml).outputPdf('blob');
+                const pdfFile = new File([pdfBlob], payload.filename, { type: 'application/pdf' });
+
+                if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                    await navigator.share({
+                        files: [pdfFile],
+                        title: `Výkaz – ${payload.periodLabel}`,
+                        text: `Výkaz pracovných hodín (${payload.periodLabel}): ${formatNumber(payload.totalHours)} h, spolu ${formatCurrency(payload.grandTotal)}.`
+                    });
+                    showToast('Zdieľanie otvorené.');
+                } else {
+                    // Fallback pre desktop / prehliadače bez podpory zdieľania súborov
+                    const url = URL.createObjectURL(pdfBlob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = payload.filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    showToast('PDF stiahnuté — pošli ho cez WhatsApp.');
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                console.error(err);
+                showToast('Nepodarilo sa zdieľať PDF.', 'error');
+            }
+        }
+
+        function shareTextViaWhatsApp() {
+            const payload = buildPdfPayload();
+            if (!payload) return;
+            closeExportModal();
+
+            const lines = [
+                `📋 *Výkaz pracovných hodín – ${payload.periodLabel}*`,
+                settings.workerName ? `👤 Pracovník: ${settings.workerName}` : null,
+                `⏱️ Odpracované: ${formatNumber(payload.totalHours)} h (${payload.eventsCount} akcií)`,
+                `💼 Mzda + príplatky: ${formatCurrency(payload.totalBase + payload.totalBonus)}`,
+                payload.totalExpenses > 0 ? `🧾 Preplatenia navyše: +${formatCurrency(payload.totalExpenses)}` : null,
+                `💶 *Celkom na výplate: ${formatCurrency(payload.grandTotal)}*`
+            ].filter(Boolean);
+
+            const waUrl = `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+        }
+
         // --- INICIALIZÁCIA ---
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -1400,6 +1763,7 @@
             document.getElementById('inputDate').value = today;
             document.getElementById('inputExpenseDate').value = today;
             document.getElementById('inputPayoutDate').value = today;
+            chartYear = parseInt(today.substring(0, 4), 10);
 
             // Otvoriť predvolene stredný tab (Prehľad)
             switchMainTab(1);
@@ -1515,13 +1879,30 @@
             document.getElementById('btnCancelPayoutEdit').addEventListener('click', resetPayoutForm);
 
             // Filtre a vyhľadávanie
-            document.getElementById('filterMonth').addEventListener('change', renderAll);
+            document.getElementById('filterMonth').addEventListener('change', (e) => {
+                const val = e.target.value;
+                if (val !== 'all' && val.length >= 4) {
+                    chartYear = parseInt(val.substring(0, 4), 10);
+                }
+                renderAll();
+            });
+
             document.getElementById('searchEarnings').addEventListener('input', () => {
                 const { filteredEntries, filteredExpenses } = getFilteredData();
                 renderEarningsList(filteredEntries, filteredExpenses);
             });
 
-            // Nastavenia
+            // Ovládanie roka v grafe
+            document.getElementById('btnChartPrevYear').addEventListener('click', () => {
+                chartYear -= 1;
+                renderMonthlyChart();
+            });
+            document.getElementById('btnChartNextYear').addEventListener('click', () => {
+                chartYear += 1;
+                renderMonthlyChart();
+            });
+
+            // Nastavenia a záloha
             document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
             document.getElementById('btnQuickRate').addEventListener('click', openSettingsModal);
             document.getElementById('btnCloseSettings').addEventListener('click', closeSettingsModal);
@@ -1544,6 +1925,24 @@
                 renderAll();
                 showToast('Nastavenia uložené.');
             });
+
+            document.getElementById('btnExportBackup').addEventListener('click', exportBackup);
+            document.getElementById('btnImportBackup').addEventListener('click', () => {
+                document.getElementById('inputBackupFile').value = '';
+                document.getElementById('inputBackupFile').click();
+            });
+            document.getElementById('inputBackupFile').addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) {
+                    handleBackupImport(e.target.files[0]);
+                }
+            });
+
+            // Export / WhatsApp modál
+            document.getElementById('btnOpenExport').addEventListener('click', openExportModal);
+            document.getElementById('btnCloseExport').addEventListener('click', closeExportModal);
+            document.getElementById('btnSharePdfWhatsApp').addEventListener('click', sharePdfViaWhatsApp);
+            document.getElementById('btnDownloadPdf').addEventListener('click', exportToPDF);
+            document.getElementById('btnShareTextWhatsApp').addEventListener('click', shareTextViaWhatsApp);
 
             // Potvrdenie zmazania
             document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
@@ -1568,12 +1967,12 @@
                 showToast('Položka zmazaná.');
             });
 
-            // PDF export
-            document.getElementById('btnExportPdf').addEventListener('click', exportToPDF);
-
             // Zatváranie modálov klikom mimo
             document.getElementById('settingsModal').addEventListener('click', (e) => {
                 if (e.target.id === 'settingsModal') closeSettingsModal();
+            });
+            document.getElementById('exportModal').addEventListener('click', (e) => {
+                if (e.target.id === 'exportModal') closeExportModal();
             });
             document.getElementById('deleteModal').addEventListener('click', (e) => {
                 if (e.target.id === 'deleteModal') closeDeleteModal();
