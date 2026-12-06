@@ -1,6 +1,6 @@
 {
   "name": "Evidencia pracovných hodín",
-  "short_name": "Evidencia",
+  "short_name": "Evidencia hodín",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
