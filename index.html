@@ -490,6 +490,7 @@
         let activeMainTab = 1;
         let activeEarnSubTab = 'hours';
         let itemToDelete = null;
+        let isMonthFilterInitialized = false;
 
         const SLOVAK_MONTHS = [
             'Január', 'Február', 'Marec', 'Apríl', 'Máj', 'Jún',
@@ -519,6 +520,10 @@
             const now = new Date();
             const offset = now.getTimezoneOffset();
             return new Date(now.getTime() - offset * 60000).toISOString().split('T')[0];
+        }
+
+        function getCurrentYearMonth() {
+            return getTodayISO().substring(0, 7);
         }
 
         function escapeHTML(str) {
@@ -684,7 +689,8 @@
         function populateMonthFilter() {
             const select = document.getElementById('filterMonth');
             const currentVal = select.value;
-            const monthSet = new Set();
+            const currentYM = getCurrentYearMonth();
+            const monthSet = new Set([currentYM]);
 
             [...entries, ...expenses, ...payouts].forEach(item => {
                 if (item.date && item.date.length >= 7) {
@@ -702,10 +708,13 @@
                 select.appendChild(opt);
             });
 
-            if (Array.from(select.options).some(o => o.value === currentVal)) {
+            if (!isMonthFilterInitialized) {
+                select.value = currentYM;
+                isMonthFilterInitialized = true;
+            } else if (Array.from(select.options).some(o => o.value === currentVal)) {
                 select.value = currentVal;
             } else {
-                select.value = 'all';
+                select.value = currentYM;
             }
         }
 
@@ -1096,19 +1105,18 @@
         // --- EXPORT DO PDF ---
 
         function exportToPDF() {
-            const { filteredEntries, filteredExpenses, filteredPayouts } = getFilteredData();
-            if (filteredEntries.length === 0 && filteredExpenses.length === 0 && filteredPayouts.length === 0) {
+            const { filteredEntries, filteredExpenses } = getFilteredData();
+            if (filteredEntries.length === 0 && filteredExpenses.length === 0) {
                 showToast('V tomto období nie sú žiadne dáta na export.', 'error');
                 return;
             }
 
             const monthSelect = document.getElementById('filterMonth');
             const periodLabel = monthSelect.options[monthSelect.selectedIndex].text;
-            const periodFileSlug = monthSelect.value === 'all' ? 'vsetky' : monthSelect.value;
+            const periodFileSlug = periodLabel.replace(/\s+/g, '_');
 
             const chronoEntries = [...filteredEntries].sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
             const chronoExpenses = [...filteredExpenses].sort((a, b) => a.date.localeCompare(b.date));
-            const chronoPayouts = [...filteredPayouts].sort((a, b) => a.date.localeCompare(b.date));
 
             let totalHours = 0;
             let totalBase = 0;
@@ -1135,9 +1143,7 @@
             }).join('');
 
             const totalExpenses = chronoExpenses.reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
-            const totalPaid = chronoPayouts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
             const grandTotal = totalBase + totalBonus + totalExpenses;
-            const remaining = grandTotal - totalPaid;
 
             const expensesSectionHtml = chronoExpenses.length > 0 ? `
                 <h2 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 16px 0 8px 0;">Preplatenia navyše</h2>
@@ -1155,28 +1161,6 @@
                                 <td style="padding: 6px 9px; font-size: 11px; color: #334155; width: 95px;">${formatDateSK(ex.date)}</td>
                                 <td style="padding: 6px 9px; font-size: 11px; color: #0f172a; font-weight: 600;">${escapeHTML(ex.title)}</td>
                                 <td style="padding: 6px 9px; font-size: 11px; text-align: right; color: #b45309; font-weight: 700;">+${formatCurrency(ex.amount)}</td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            ` : '';
-
-            const payoutsSectionHtml = chronoPayouts.length > 0 ? `
-                <h2 style="font-size: 13px; font-weight: 700; color: #0f172a; margin: 16px 0 8px 0;">Už vyplatené sumy</h2>
-                <table style="width: 100%; border-collapse: collapse; margin-bottom: 14px;">
-                    <thead>
-                        <tr style="background-color: #ecfdf5; border-bottom: 1px solid #a7f3d0;">
-                            <th style="padding: 7px 9px; text-align: left; font-size: 11px; color: #065f46;">Dátum</th>
-                            <th style="padding: 7px 9px; text-align: left; font-size: 11px; color: #065f46;">Popis</th>
-                            <th style="padding: 7px 9px; text-align: right; font-size: 11px; color: #065f46;">Vyplatené</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${chronoPayouts.map(p => `
-                            <tr style="border-bottom: 1px solid #f1f5f9;">
-                                <td style="padding: 6px 9px; font-size: 11px; color: #334155; width: 95px;">${formatDateSK(p.date)}</td>
-                                <td style="padding: 6px 9px; font-size: 11px; color: #0f172a; font-weight: 600;">${escapeHTML(p.note)}</td>
-                                <td style="padding: 6px 9px; font-size: 11px; text-align: right; color: #059669; font-weight: 700;">-${formatCurrency(p.amount)}</td>
                             </tr>
                         `).join('')}
                     </tbody>
@@ -1219,7 +1203,6 @@
                     ` : ''}
 
                     ${expensesSectionHtml}
-                    ${payoutsSectionHtml}
 
                     <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
                         <div style="width: 290px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px;">
@@ -1231,21 +1214,13 @@
                                 <span>Mzda + príplatky:</span>
                                 <strong style="color: #0f172a;">${formatCurrency(totalBase + totalBonus)}</strong>
                             </div>
-                            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #475569; margin-bottom: 6px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #475569; margin-bottom: 8px;">
                                 <span>Preplatenia navyše:</span>
                                 <strong style="color: #b45309;">+${formatCurrency(totalExpenses)}</strong>
                             </div>
-                            <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #0f172a; padding: 7px 0; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1; margin-bottom: 7px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; color: #4338ca; padding-top: 8px; border-top: 1px solid #cbd5e1;">
                                 <span>Celkom na výplate:</span>
                                 <span>${formatCurrency(grandTotal)}</span>
-                            </div>
-                            <div style="display: flex; justify-content: space-between; font-size: 11px; color: #059669; margin-bottom: 8px;">
-                                <span>Už vyplatené:</span>
-                                <strong>-${formatCurrency(totalPaid)}</strong>
-                            </div>
-                            <div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; color: #4338ca;">
-                                <span>Ostáva doplatiť:</span>
-                                <span>${formatCurrency(remaining)}</span>
                             </div>
                         </div>
                     </div>
@@ -1256,7 +1231,7 @@
             try {
                 html2pdf().set({
                     margin: [8, 8, 8, 8],
-                    filename: `vykaz_${periodFileSlug}.pdf`,
+                    filename: `Výkaz_${periodFileSlug}.pdf`,
                     image: { type: 'jpeg', quality: 0.98 },
                     html2canvas: { scale: 2, useCORS: true },
                     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
