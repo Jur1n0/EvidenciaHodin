@@ -1021,7 +1021,6 @@
             let direction = null; // 'horizontal' | 'vertical'
 
             area.addEventListener('touchstart', (e) => {
-                if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
                 if (e.touches.length !== 1) return;
                 startX = e.touches[0].clientX;
                 startY = e.touches[0].clientY;
@@ -1037,10 +1036,13 @@
                 const dx = e.touches[0].clientX - startX;
                 const dy = e.touches[0].clientY - startY;
 
-                // Uzamkneme smer pohybu, aby sme neblokovali zvislé scrollovanie
+                // Uzamkneme smer pohybu, aby sme neblokovali zvislé scrollovanie ani ťuknutie do poľa
                 if (!direction) {
-                    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
                     direction = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
+                    if (direction === 'horizontal' && document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+                        document.activeElement.blur();
+                    }
                 }
 
                 if (direction !== 'horizontal') return;
