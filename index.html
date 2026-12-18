@@ -713,10 +713,10 @@
         </div>
     </div>
 
-    <!-- Modálne okno: Potvrdenie zmazania -->
+    <!-- Modálne okno: Potvrdenie zmazania / obnovy -->
     <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
-            <h3 class="text-base font-bold text-slate-900">Zmazať položku?</h3>
+            <h3 id="deleteModalTitle" class="text-base font-bold text-slate-900">Zmazať položku?</h3>
             <p id="deleteModalText" class="text-sm text-slate-500 mt-1.5">Naozaj chceš odstrániť tento záznam?</p>
             <div class="mt-5 flex gap-2.5 justify-end">
                 <button type="button" id="btnCancelDelete" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium cursor-pointer">
@@ -764,6 +764,7 @@
         let activeMainTab = 1;
         let activeEarnSubTab = 'hours';
         let itemToDelete = null;
+        let customConfirmAction = null;
         let isMonthFilterInitialized = false;
         let chartYear = new Date().getFullYear();
 
@@ -778,6 +779,10 @@
         ];
 
         // --- POMOCNÉ FUNKCIE ---
+
+        function roundMoney(num) {
+            return Math.round((Number(num) || 0) * 100) / 100;
+        }
 
         function formatNumber(num) {
             return Number(num || 0).toLocaleString('sk-SK', {
@@ -806,6 +811,78 @@
             return getTodayISO().substring(0, 7);
         }
 
+        /**
+         * Vráti mesiac výplaty (YYYY-MM), do ktorého položka patrí.
+         * Staršie záznamy bez billingMonth automaticky použijú svoj dátum.
+         */
+        function getItemMonth(item) {
+            if (!item) return '';
+            if (item.billingMonth && item.billingMonth.length >= 7) {
+                return item.billingMonth;
+            }
+            return item.date ? item.date.substring(0, 7) : '';
+        }
+
+        /**
+         * Posunie mesiac (YYYY-MM) o zadaný počet mesiacov (napr. +1 pre nasledujúci, -1 pre predošlý).
+         */
+        function shiftYearMonth(ym, deltaMonths) {
+            const [y, m] = ym.split('-').map(Number);
+            const d = new Date(y, (m - 1) + deltaMonths, 1);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        /**
+         * Získa cieľový mesiac pre nový záznam:
+         * ak je hore vybraný konkrétny mesiac, použije ten; pri "Všetky mesiace" použije mesiac z dátumu.
+         */
+        function getTargetBillingMonth(dateStr) {
+            const selected = document.getElementById('filterMonth').value;
+            if (selected && selected !== 'all') {
+                return selected;
+            }
+            return dateStr ? dateStr.substring(0, 7) : getCurrentYearMonth();
+        }
+
+        /**
+         * Vypočíta súhrn (celkom na výplate, vyplatené, zostatok) pre konkrétny mesiac (YYYY-MM).
+         */
+        function getMonthSummary(ym) {
+            let totalHours = 0;
+            let totalBase = 0;
+            let totalBonus = 0;
+
+            entries.forEach(e => {
+                if (getItemMonth(e) === ym) {
+                    const h = calculateHours(e.startTime, e.endTime, e.breakMinutes);
+                    const m = calculateMoney(h, e.hasBonus);
+                    totalHours += h;
+                    totalBase += m.base;
+                    totalBonus += m.bonus;
+                }
+            });
+
+            let totalExpenses = 0;
+            expenses.forEach(ex => {
+                if (getItemMonth(ex) === ym) {
+                    totalExpenses += Number(ex.amount) || 0;
+                }
+            });
+
+            let totalPaid = 0;
+            payouts.forEach(p => {
+                if (getItemMonth(p) === ym) {
+                    totalPaid += Number(p.amount) || 0;
+                }
+            });
+
+            const grandTotal = roundMoney(totalBase + totalBonus + totalExpenses);
+            const paidRounded = roundMoney(totalPaid);
+            const remaining = roundMoney(grandTotal - paidRounded);
+
+            return { totalHours, grandTotal, totalPaid: paidRounded, remaining };
+        }
+
         function applyTheme(isDark) {
             document.documentElement.classList.toggle('dark', Boolean(isDark));
             const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -823,6 +900,10 @@
                 .replace(/'/g, '&#039;');
         }
 
+        /**
+         * Vypočíta odpracované hodiny.
+         * Ak je koniec rovnaký alebo menší ako začiatok (napr. 00:00 – 00:00), pripočíta 24 hodín.
+         */
         function calculateHours(startTime, endTime, breakMinutes) {
             if (!startTime || !endTime) return 0;
             const [sh, sm] = startTime.split(':').map(Number);
@@ -861,7 +942,7 @@
             toastTimer = setTimeout(() => {
                 toast.classList.add('hidden');
                 toast.classList.remove('flex');
-            }, 2800);
+            }, 3000);
         }
 
         // --- LOCALSTORAGE ---
@@ -929,21 +1010,25 @@
                     }
 
                     const totalCount = parsed.entries.length + parsed.expenses.length + parsed.payouts.length;
-                    const confirmed = confirm(`Obnoviť zálohu (${totalCount} položiek)? Aktuálne údaje v aplikácii budú nahradené údajmi zo zálohy.`);
-                    if (!confirmed) return;
+                    openCustomConfirm(
+                        'Obnoviť zálohu?',
+                        `Obnoviť zálohu (${totalCount} položiek)? Aktuálne údaje v aplikácii budú nahradené údajmi zo zálohy.`,
+                        'Obnoviť',
+                        () => {
+                            entries = parsed.entries;
+                            expenses = parsed.expenses;
+                            payouts = parsed.payouts;
+                            if (parsed.settings && typeof parsed.settings === 'object') {
+                                settings = { ...settings, ...parsed.settings };
+                            }
 
-                    entries = parsed.entries;
-                    expenses = parsed.expenses;
-                    payouts = parsed.payouts;
-                    if (parsed.settings && typeof parsed.settings === 'object') {
-                        settings = { ...settings, ...parsed.settings };
-                    }
-
-                    applyTheme(settings.darkMode);
-                    saveData();
-                    closeSettingsModal();
-                    renderAll();
-                    showToast('Dáta boli úspešne obnovené.');
+                            applyTheme(settings.darkMode);
+                            saveData();
+                            closeSettingsModal();
+                            renderAll();
+                            showToast('Dáta boli úspešne obnovené.');
+                        }
+                    );
                 } catch (err) {
                     console.error(err);
                     showToast('Nepodarilo sa prečítať zálohu.', 'error');
@@ -1095,11 +1180,21 @@
             const select = document.getElementById('filterMonth');
             const currentVal = select.value;
             const currentYM = getCurrentYearMonth();
-            const monthSet = new Set([currentYM]);
+            // Pridáme aktuálny mesiac aj susedné mesiace pre jednoduchý výber
+            const monthSet = new Set([
+                shiftYearMonth(currentYM, -1),
+                currentYM,
+                shiftYearMonth(currentYM, 1)
+            ]);
+
+            if (currentVal && currentVal !== 'all' && currentVal.length >= 7) {
+                monthSet.add(currentVal);
+            }
 
             [...entries, ...expenses, ...payouts].forEach(item => {
-                if (item.date && item.date.length >= 7) {
-                    monthSet.add(item.date.substring(0, 7));
+                const ym = getItemMonth(item);
+                if (ym && ym.length >= 7) {
+                    monthSet.add(ym);
                 }
             });
 
@@ -1125,7 +1220,7 @@
 
         function getFilteredData() {
             const monthFilter = document.getElementById('filterMonth').value;
-            const matchMonth = (item) => monthFilter === 'all' || (item.date && item.date.startsWith(monthFilter));
+            const matchMonth = (item) => monthFilter === 'all' || getItemMonth(item) === monthFilter;
 
             const filteredEntries = entries
                 .filter(matchMonth)
@@ -1162,8 +1257,9 @@
             const monthlyHours = Array(12).fill(0);
 
             entries.forEach(e => {
-                if (e.date && e.date.startsWith(yearStr + '-')) {
-                    const mIdx = parseInt(e.date.substring(5, 7), 10) - 1;
+                const ym = getItemMonth(e);
+                if (ym && ym.startsWith(yearStr + '-')) {
+                    const mIdx = parseInt(ym.substring(5, 7), 10) - 1;
                     if (mIdx >= 0 && mIdx < 12) {
                         const h = calculateHours(e.startTime, e.endTime, e.breakMinutes);
                         const m = calculateMoney(h, e.hasBonus);
@@ -1174,8 +1270,9 @@
             });
 
             expenses.forEach(ex => {
-                if (ex.date && ex.date.startsWith(yearStr + '-')) {
-                    const mIdx = parseInt(ex.date.substring(5, 7), 10) - 1;
+                const ym = getItemMonth(ex);
+                if (ym && ym.startsWith(yearStr + '-')) {
+                    const mIdx = parseInt(ym.substring(5, 7), 10) - 1;
                     if (mIdx >= 0 && mIdx < 12) {
                         monthlyTotals[mIdx] += (Number(ex.amount) || 0);
                     }
@@ -1267,9 +1364,9 @@
             });
 
             const totalExpenses = filteredExpenses.reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
-            const grandTotal = totalBase + totalBonus + totalExpenses;
-            const totalPaid = filteredPayouts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
-            const remaining = grandTotal - totalPaid;
+            const grandTotal = roundMoney(totalBase + totalBonus + totalExpenses);
+            const totalPaid = roundMoney(filteredPayouts.reduce((sum, p) => sum + (Number(p.amount) || 0), 0));
+            const remaining = roundMoney(grandTotal - totalPaid);
 
             let paidPercent = 0;
             if (grandTotal > 0) {
@@ -1283,7 +1380,7 @@
             const elBadge = document.getElementById('statRemainingBadge');
             elRemaining.textContent = formatCurrency(remaining);
 
-            if (remaining <= 0 && grandTotal > 0) {
+            if (remaining <= 0 && (grandTotal > 0 || totalPaid > 0)) {
                 elRemaining.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-600 mt-1.5 tabular-nums';
                 elBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
                 elBadge.textContent = remaining < 0 ? 'Preplatok' : 'Vyplatené';
@@ -1551,7 +1648,20 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // --- MAZANIE ---
+        // --- MAZANIE A POTVRDZOVACIE OKNO ---
+
+        function openCustomConfirm(title, message, confirmBtnLabel, onConfirm) {
+            itemToDelete = null;
+            customConfirmAction = onConfirm;
+            document.getElementById('deleteModalTitle').textContent = title;
+            document.getElementById('deleteModalText').textContent = message;
+            const confirmBtn = document.getElementById('btnConfirmDelete');
+            confirmBtn.textContent = confirmBtnLabel;
+            confirmBtn.className = 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer';
+            const modal = document.getElementById('deleteModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
 
         function openDeleteModal(type, id) {
             let label = '';
@@ -1569,8 +1679,13 @@
                 label = `platbu „${item.note}“ (${formatCurrency(item.amount)})`;
             }
 
+            customConfirmAction = null;
             itemToDelete = { type, id };
+            document.getElementById('deleteModalTitle').textContent = 'Zmazať položku?';
             document.getElementById('deleteModalText').textContent = `Naozaj chceš odstrániť ${label}?`;
+            const confirmBtn = document.getElementById('btnConfirmDelete');
+            confirmBtn.textContent = 'Zmazať';
+            confirmBtn.className = 'px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold cursor-pointer';
             const modal = document.getElementById('deleteModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1578,6 +1693,7 @@
 
         function closeDeleteModal() {
             itemToDelete = null;
+            customConfirmAction = null;
             const modal = document.getElementById('deleteModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -1861,7 +1977,7 @@
                 document.getElementById(id).addEventListener('change', updateLivePreview);
             });
 
-            // Odoslanie: Hodiny
+            // Odoslanie: Hodiny (priradí sa k mesiacu zvolenému hore bez ohľadu na dátum)
             document.getElementById('entryForm').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const id = document.getElementById('entryId').value;
@@ -1883,12 +1999,16 @@
 
                 if (id) {
                     const idx = entries.findIndex(item => item.id === id);
-                    if (idx !== -1) entries[idx] = { id, title, date, startTime, endTime, breakMinutes, hasBonus };
+                    if (idx !== -1) {
+                        const existingMonth = getItemMonth(entries[idx]);
+                        entries[idx] = { id, title, date, startTime, endTime, breakMinutes, hasBonus, billingMonth: existingMonth };
+                    }
                     showToast('Záznam bol upravený.');
                 } else {
+                    const billingMonth = getTargetBillingMonth(date);
                     entries.push({
                         id: 'rec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-                        title, date, startTime, endTime, breakMinutes, hasBonus
+                        title, date, startTime, endTime, breakMinutes, hasBonus, billingMonth
                     });
                     showToast('Hodiny boli pridané.');
                 }
@@ -1898,13 +2018,13 @@
                 renderAll();
             });
 
-            // Odoslanie: Preplatenie
+            // Odoslanie: Preplatenie (priradí sa k mesiacu zvolenému hore bez ohľadu na dátum)
             document.getElementById('expenseForm').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const id = document.getElementById('expenseId').value;
                 const title = document.getElementById('inputExpenseTitle').value.trim();
                 const date = document.getElementById('inputExpenseDate').value;
-                const amount = parseFloat(document.getElementById('inputExpenseAmount').value);
+                const amount = roundMoney(parseFloat(document.getElementById('inputExpenseAmount').value));
 
                 if (!title || !date || isNaN(amount) || amount <= 0) {
                     showToast('Zadaj popis, dátum a sumu.', 'error');
@@ -1913,12 +2033,16 @@
 
                 if (id) {
                     const idx = expenses.findIndex(item => item.id === id);
-                    if (idx !== -1) expenses[idx] = { id, title, date, amount };
+                    if (idx !== -1) {
+                        const existingMonth = getItemMonth(expenses[idx]);
+                        expenses[idx] = { id, title, date, amount, billingMonth: existingMonth };
+                    }
                     showToast('Preplatenie bolo upravené.');
                 } else {
+                    const billingMonth = getTargetBillingMonth(date);
                     expenses.push({
                         id: 'exp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-                        title, date, amount
+                        title, date, amount, billingMonth
                     });
                     showToast('Preplatenie bolo pridané.');
                 }
@@ -1928,13 +2052,13 @@
                 renderAll();
             });
 
-            // Odoslanie: Vyplatené
+            // Odoslanie: Vyplatené (ak je platba vyššia ako zostatok v mesiaci, preplatok sa prenesie do nasledujúceho mesiaca s rovnakým dátumom)
             document.getElementById('payoutForm').addEventListener('submit', (e) => {
                 e.preventDefault();
                 const id = document.getElementById('payoutId').value;
                 const note = document.getElementById('inputPayoutNote').value.trim();
                 const date = document.getElementById('inputPayoutDate').value;
-                const amount = parseFloat(document.getElementById('inputPayoutAmount').value);
+                const amount = roundMoney(parseFloat(document.getElementById('inputPayoutAmount').value));
 
                 if (!note || !date || isNaN(amount) || amount <= 0) {
                     showToast('Zadaj popis, dátum a sumu.', 'error');
@@ -1943,14 +2067,66 @@
 
                 if (id) {
                     const idx = payouts.findIndex(item => item.id === id);
-                    if (idx !== -1) payouts[idx] = { id, note, date, amount };
+                    if (idx !== -1) {
+                        const existingMonth = getItemMonth(payouts[idx]);
+                        payouts[idx] = { id, note, date, amount, billingMonth: existingMonth };
+                    }
                     showToast('Platba bola upravená.');
                 } else {
-                    payouts.push({
-                        id: 'pay_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-                        note, date, amount
-                    });
-                    showToast('Vyplatenie bolo zapísané.');
+                    const targetMonth = getTargetBillingMonth(date);
+                    const initialSummary = getMonthSummary(targetMonth);
+
+                    // Ak je v zvolenom mesiaci niečo zarobené a platba je vyššia než zostatok, rozdelíme ju do ďalších mesiacov
+                    if (initialSummary.grandTotal > 0 && amount > initialSummary.remaining) {
+                        let leftover = amount;
+                        let currMonth = targetMonth;
+                        let overflowCount = 0;
+
+                        for (let step = 0; step < 24 && leftover > 0; step++) {
+                            const currSummary = getMonthSummary(currMonth);
+                            const owed = roundMoney(Math.max(0, currSummary.remaining));
+
+                            if (owed > 0 && leftover > owed) {
+                                payouts.push({
+                                    id: 'pay_' + Date.now() + '_' + step + '_' + Math.random().toString(36).substring(2, 6),
+                                    note,
+                                    date,
+                                    amount: owed,
+                                    billingMonth: currMonth
+                                });
+                                leftover = roundMoney(leftover - owed);
+                                currMonth = shiftYearMonth(currMonth, 1);
+                                overflowCount++;
+                            } else if (step === 0 && owed === 0 && currSummary.grandTotal > 0) {
+                                // Aktuálny mesiac je už plne vyplatený, celá suma ide do nasledujúceho mesiaca
+                                currMonth = shiftYearMonth(currMonth, 1);
+                                overflowCount++;
+                            } else {
+                                payouts.push({
+                                    id: 'pay_' + Date.now() + '_' + step + '_' + Math.random().toString(36).substring(2, 6),
+                                    note,
+                                    date,
+                                    amount: leftover,
+                                    billingMonth: currMonth
+                                });
+                                leftover = 0;
+                                break;
+                            }
+                        }
+
+                        showToast(overflowCount > 0
+                            ? 'Platba zapísaná, zvyšok prenesený do ďalšieho mesiaca.'
+                            : 'Vyplatenie bolo zapísané.');
+                    } else {
+                        payouts.push({
+                            id: 'pay_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                            note,
+                            date,
+                            amount,
+                            billingMonth: targetMonth
+                        });
+                        showToast('Vyplatenie bolo zapísané.');
+                    }
                 }
 
                 saveData();
@@ -2029,9 +2205,15 @@
             document.getElementById('btnDownloadPdf').addEventListener('click', exportToPDF);
             document.getElementById('btnShareTextWhatsApp').addEventListener('click', shareTextViaWhatsApp);
 
-            // Potvrdenie zmazania
+            // Potvrdenie zmazania alebo obnovy zálohy
             document.getElementById('btnCancelDelete').addEventListener('click', closeDeleteModal);
             document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+                if (typeof customConfirmAction === 'function') {
+                    const action = customConfirmAction;
+                    closeDeleteModal();
+                    action();
+                    return;
+                }
                 if (!itemToDelete) return;
                 const { type, id } = itemToDelete;
 
